@@ -22,14 +22,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _continuar() async {
+    final texto = _controller.text.trim();
     try {
-      await ref
-          .read(salvarApelidoUseCaseProvider)
-          .execute(_controller.text);
+      await ref.read(salvarApelidoUseCaseProvider).execute(texto);
+      ref.read(apelidoProvider.notifier).state = texto;
       ref.read(onboardingConcluidoProvider.notifier).state = true;
     } on AlertaException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.mensagem)),
+        );
       }
     }
   }
@@ -37,58 +39,87 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final habilitado = _controller.text.trim().isNotEmpty;
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppTheme.superficie,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              const Icon(Icons.shopping_cart_outlined,
-                  size: 72, color: AppTheme.primario),
-              const SizedBox(height: 24),
-              Text(
-                'Bem-vindo ao Lista Mercado',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppTheme.primarioEscuro,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final largo = constraints.maxWidth >= AppTheme.breakpointLargo;
+            final conteudo = Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Spacer(),
+                  Center(
+                    child: Container(
+                      width: 96,
+                      height: 96,
+                      decoration: const BoxDecoration(
+                        color: AppTheme.containerPrimario,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.shopping_cart_outlined,
+                        size: 48,
+                        color: AppTheme.primario,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Bem-vindo ao Lista Mercado',
+                    style: textTheme.titleLarge?.copyWith(
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
                     ),
-                textAlign: TextAlign.center,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Organize compras e reutilize listas',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.neutro,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 32),
+                  TextField(
+                    controller: _controller,
+                    decoration: const InputDecoration(
+                      hintText: 'Como podemos te chamar?',
+                      labelText: 'Seu apelido',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {
+                      if (habilitado) _continuar();
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: habilitado ? _continuar : null,
+                      child: const Text('Continuar'),
+                    ),
+                  ),
+                  const Spacer(flex: 2),
+                ],
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'Como podemos te chamar?',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _controller,
-                decoration: const InputDecoration(
-                  labelText: 'Seu apelido',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(),
+            );
+            if (largo) {
+              return Center(
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppTheme.larguraConteudoMax),
+                  child: conteudo,
                 ),
-                onChanged: (_) => setState(() {}),
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) {
-                  if (habilitado) _continuar();
-                },
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: habilitado ? _continuar : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.primario,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: const Text('Continuar'),
-              ),
-              const Spacer(flex: 2),
-            ],
-          ),
+              );
+            }
+            return conteudo;
+          },
         ),
       ),
     );

@@ -4,13 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../domain/entity/compra_sessao.dart';
 import '../providers/dependencias.dart';
+import '../theme/app_theme.dart';
+import '../util/entrada_monetaria.dart';
+import '../util/exibicao_item.dart';
 import '../widgets/app_shell.dart';
-
-String _formatarData(DateTime data) {
-  final d = data.day.toString().padLeft(2, '0');
-  final m = data.month.toString().padLeft(2, '0');
-  return '$d/$m/${data.year}';
-}
+import '../widgets/app_surface_card.dart';
+import '../widgets/empty_state.dart';
 
 class HistoricoScreen extends ConsumerStatefulWidget {
   const HistoricoScreen({super.key});
@@ -49,46 +48,69 @@ class _HistoricoScreenState extends ConsumerState<HistoricoScreen> {
       body: _carregando
           ? const Center(child: CircularProgressIndicator())
           : _registros.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.history, size: 64, color: Colors.grey),
-                        SizedBox(height: 16),
-                        Text(
-                          'Nenhuma compra registrada',
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
+              ? EmptyState(
+                  icon: Icons.history_outlined,
+                  titulo: 'Nenhuma compra registrada',
+                  mensagem: 'Conclua uma compra para vê-la aqui',
                 )
               : RefreshIndicator(
                   onRefresh: _recarregar,
                   child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.only(top: 8, bottom: 24),
                     itemCount: _registros.length,
                     itemBuilder: (context, index) {
                       final registro = _registros[index];
-                      final comprados = registro.itens.where((i) => i.comprado).length;
-                      final linhasSubtitulo = <String>[
-                        '${_formatarData(registro.dataCompra)} · '
-                        '$comprados/${registro.itens.length} itens comprados',
-                      ];
-                      if (registro.valorTotalCompra != null) {
-                        linhasSubtitulo.add(
-                          'Total: R\$ ${registro.valorTotalCompra!.toStringAsFixed(2)}',
-                        );
-                      }
-                      return Card(
-                        child: ListTile(
-                          title: Text(registro.modeloNome),
-                          subtitle: Text(linhasSubtitulo.join('\n')),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () =>
-                              context.push('/historico/${registro.id}'),
+                      final comprados =
+                          registro.itens.where((i) => i.comprado).length;
+                      final textTheme = Theme.of(context).textTheme;
+                      final meta =
+                          '${formatarDataHoraCompra(registro.dataCompra)} · '
+                          '$comprados/${registro.itens.length} itens comprados';
+                      return AppSurfaceCard(
+                        margin: const EdgeInsets.fromLTRB(
+                          AppTheme.paddingPagina,
+                          AppTheme.espacoSecao / 2,
+                          AppTheme.paddingPagina,
+                          AppTheme.espacoEntreCampos,
+                        ),
+                        onTap: () =>
+                            context.push('/historico/${registro.id}'),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    registro.modeloNome,
+                                    style: textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    meta,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppTheme.neutro,
+                                    ),
+                                  ),
+                                  if (registro.valorTotalCompra != null) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Total: ${EntradaMonetaria.exibirReais(registro.valorTotalCompra!)}',
+                                      style: textTheme.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.primarioEscuro,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right,
+                              color: AppTheme.neutroClaro,
+                            ),
+                          ],
                         ),
                       );
                     },

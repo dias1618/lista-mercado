@@ -13,12 +13,14 @@ Future<void> main() async {
   final preferenciasLocal =
       PreferenciasLocalSharedPrefs(sharedPreferences);
   final onboardingOk = await preferenciasLocal.onboardingJaConcluido();
+  final apelido = await preferenciasLocal.obterApelido();
 
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
         onboardingConcluidoProvider.overrideWith((ref) => onboardingOk),
+        apelidoProvider.overrideWith((ref) => apelido),
       ],
       child: const ListaMercadoApp(),
     ),

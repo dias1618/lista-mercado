@@ -134,6 +134,58 @@ void main() {
     expect(lista.first.valorTotalCompra, 42.5);
   });
 
+  test('concluir grava data da sessão com hora da conclusão e ordena histórico', () async {
+    final modeloListaRepository = FakeModeloListaRepository();
+    await semearModeloComItens(modeloListaRepository);
+    final compraRepository = FakeCompraRepository();
+    final iniciarCompraUseCase = IniciarCompraUseCase(
+      catalogoMensagens: catalogoMensagens,
+      modeloListaRepository: modeloListaRepository,
+      compraRepository: compraRepository,
+    );
+    final instante = DateTime(2026, 12, 13, 18, 30, 45);
+    final concluirCompraUseCase = ConcluirCompraUseCase(
+      compraRepository: compraRepository,
+      relogio: () => instante,
+    );
+
+    await iniciarCompraUseCase.execute(
+      modeloId: 'm1',
+      descartarSessaoAnterior: true,
+    );
+    final sessao = compraRepository.sessaoAtiva!;
+    await compraRepository.salvarSessao(
+      sessao.comData(DateTime(2026, 12, 10)),
+    );
+
+    await concluirCompraUseCase.execute(precoPorItemHabilitado: true);
+
+    final lista = await ListarHistoricoCompraUseCase(
+      compraRepository: compraRepository,
+    ).execute();
+    expect(lista.first.dataCompra.year, 2026);
+    expect(lista.first.dataCompra.month, 12);
+    expect(lista.first.dataCompra.day, 10);
+    expect(lista.first.dataCompra.hour, 18);
+    expect(lista.first.dataCompra.minute, 30);
+
+    await iniciarCompraUseCase.execute(
+      modeloId: 'm1',
+      descartarSessaoAnterior: true,
+    );
+    final concluirMaisTarde = ConcluirCompraUseCase(
+      compraRepository: compraRepository,
+      relogio: () => instante.add(const Duration(hours: 2)),
+    );
+    await concluirMaisTarde.execute(precoPorItemHabilitado: true);
+
+    final ordenada = await ListarHistoricoCompraUseCase(
+      compraRepository: compraRepository,
+    ).execute();
+    expect(ordenada, hasLength(2));
+    expect(ordenada.first.dataCompra.isAfter(ordenada.last.dataCompra), isTrue);
+  });
+
   test('concluir compra grava snapshot com preço por item desligado', () async {
     final modeloListaRepository = FakeModeloListaRepository();
     await semearModeloComItens(modeloListaRepository);

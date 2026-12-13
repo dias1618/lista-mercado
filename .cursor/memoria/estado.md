@@ -2,7 +2,7 @@
 
 ## IU
 
-IU-003
+IU-004
 
 ## Caminho
 
@@ -10,11 +10,11 @@ completo
 
 ## Status
 
-AGUARDANDO_TESTE
+APROVADO
 
 ## Revisão aceita
 
-REQ-003 aprovado no pedido do chat.
+REQ-004 aprovado; revisão técnica IU-004 APROVADA; bloco 3 validado pela pessoa; contrato visual IU-004-ui **APROVADO** (designer, revisão final).
 
 ## Próximo papel
 
@@ -24,26 +24,43 @@ pessoa
 
 Nenhuma
 
+## Último veredito
+
+Designer: IU-004-ui APROVADO — holístico com foco bloco 3; resumo de histórico, config em cards, mercados, Sobre e banner conforme contrato; sem bloqueio visual.
+
 ## Último cartão
 
 Feito:
-Histórico mostra valor por item (snapshot) e total; conclusão pede total; config nova preferência; migração Drift v5.
+Revisão visual final IU-004-ui com veredito APROVADO; bloco 3 conferido (código + sua validação no aparelho).
 Alterado nesta rodada:
-CompraHistorico com `precoPorItemHabilitado` e `valorTotalCompra`; switch **Valor total ao concluir** (padrão ligado).
+Seção Revisão em `.cursor/tecnico/ui/IU-004-ui.md` (APROVADO, sugestões cosméticas, limites de render no harness).
 Preciso de você:
-Testar concluir compra (com e sem total), histórico lista/detalhe, desligar preferências; reportar ou Seguir.
+nenhuma
 Próximo:
-pessoa
+commit local da IU-004 quando quiser.
 Resto:
-Reviewer se desejar após teste.
+Sugestões opcionais no contrato (FAB mercados em web, empty de registro ausente no histórico).
+Commit sugerido:
+Título:
+feat(iu-004): redesign UI, conformidade REQ-004 e transações Drift
+Descrição:
+Design system compartilhado, shell responsivo e telas alinhadas ao contrato IU-004-ui. Use cases de leitura na apresentação, OrdenacaoItens na compra, toggle sem reload full-screen e persistência em transação. Histórico, config, mercados e Sobre; máscara monetária unificada. Testes Drift NF-205 e entrada monetária.
 
 ## Função atual
 
-Valores histórico e total compra
+nenhuma
 
 ## Funções
 
-- [ ] Valores histórico e total compra
+- [x] Auditoria técnica (reviewer)
+- [x] Contrato visual IU-004-ui (designer)
+- [x] REQ-004 e IU-004 (architect)
+- [x] Preparação RED NF-205 (tester)
+- [x] Sistema visual e shell
+- [x] Fluxos lista, modelo e compra
+- [x] Histórico, configurações e fechamento
+- [x] Revisão técnica entrega (reviewer)
+- [x] Revisão visual IU-004-ui (designer)
 
 ## Processos do ciclo
 
@@ -53,12 +70,7 @@ Nenhum
 
 | Decisão | Escolha |
 |---------|---------|
-| Continuar implementação | Mercados + agendamentos (REQ-002) |
-
-## Commit sugerido
-
-Título:
-feat: total da compra e valores fixos no histórico
-
-Descrição:
-Snapshot de preço por item e valor total ao concluir; exibição no histórico; preferência valor total (padrão ligado); migração schema 5.
+| Revisão do app | Harness completo + subagentes; UI limpa e moderna |
+| Agendamentos REQ-002 | Remover do REQ-002 |
+| REQ-004 | Aprovado — seguir caminho completo |
+| Histórico lista (bloco 3) | Validado pela pessoa (bloco 3 completo) |

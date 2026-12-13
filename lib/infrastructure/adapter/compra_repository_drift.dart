@@ -44,33 +44,38 @@ class CompraRepositoryDrift implements CompraRepository {
 
   @override
   Future<void> salvarSessao(CompraSessao compraSessao) async {
-    await limparSessao();
-    await _appDatabase.into(_appDatabase.compraSessaoCabecalho).insert(
-          CompraSessaoCabecalhoCompanion.insert(
-            id: _sessaoAtivaId,
-            modeloId: compraSessao.modeloId,
-            modeloNome: compraSessao.modeloNome,
-            dataCompraEpoch: compraSessao.dataCompra.millisecondsSinceEpoch,
-          ),
-        );
-    for (final item in compraSessao.itens) {
-      final idInserido = await _appDatabase
-          .into(_appDatabase.compraSessaoItens)
-          .insert(CompraSessaoItensCompanion.insert(
-            sessaoId: _sessaoAtivaId,
-            produto: item.produto,
-            quantidade: item.quantidade,
-            unidade: item.unidade,
-            categoria: item.categoria,
-            ordemCadastro: item.ordemCadastro,
-            comprado: Value(item.comprado),
-            mercado: Value(item.mercado),
-            valor: Value(item.valor),
-          ));
-      if (item.id != idInserido) {
-        // mantém ids alinhados após reload via obterSessaoAtiva
+    await _appDatabase.transaction(() async {
+      await (_appDatabase.delete(_appDatabase.compraSessaoItens)
+            ..where((t) => t.sessaoId.equals(_sessaoAtivaId)))
+          .go();
+      await (_appDatabase.delete(_appDatabase.compraSessaoCabecalho)
+            ..where((t) => t.id.equals(_sessaoAtivaId)))
+          .go();
+      await _appDatabase.into(_appDatabase.compraSessaoCabecalho).insert(
+            CompraSessaoCabecalhoCompanion.insert(
+              id: _sessaoAtivaId,
+              modeloId: compraSessao.modeloId,
+              modeloNome: compraSessao.modeloNome,
+              dataCompraEpoch: compraSessao.dataCompra.millisecondsSinceEpoch,
+            ),
+          );
+      for (final item in compraSessao.itens) {
+        await _appDatabase.into(_appDatabase.compraSessaoItens).insert(
+              CompraSessaoItensCompanion(
+                id: Value(item.id),
+                sessaoId: Value(_sessaoAtivaId),
+                produto: Value(item.produto),
+                quantidade: Value(item.quantidade),
+                unidade: Value(item.unidade),
+                categoria: Value(item.categoria),
+                ordemCadastro: Value(item.ordemCadastro),
+                comprado: Value(item.comprado),
+                mercado: Value(item.mercado),
+                valor: Value(item.valor),
+              ),
+            );
       }
-    }
+    });
   }
 
   @override

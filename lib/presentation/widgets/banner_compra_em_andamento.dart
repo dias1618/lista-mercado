@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entity/compra_sessao.dart';
+import '../theme/app_theme.dart';
 
 class BannerCompraEmAndamento extends StatelessWidget {
   const BannerCompraEmAndamento({
@@ -17,39 +18,62 @@ class BannerCompraEmAndamento extends StatelessWidget {
     final comprados =
         compraSessao.itens.where((itemCompra) => itemCompra.comprado).length;
     final total = compraSessao.itens.length;
+    final progresso = total == 0 ? 0.0 : comprados / total;
+    final textTheme = Theme.of(context).textTheme;
+
     return Material(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Compra em andamento',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+      color: AppTheme.containerPrimario,
+      elevation: 0,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppTheme.containerPrimario,
+          border: Border(
+            bottom: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+        ),
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Compra em andamento',
+                        style: textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
+                          color: AppTheme.primarioEscuro,
                         ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${compraSessao.modeloNome} · $comprados/$total itens',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${compraSessao.modeloNome} · $comprados/$total itens',
-                  ),
-                  Text(
-                    'Salva neste aparelho — pode retomar quando quiser',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: onContinuar,
+                  child: const Text('Continuar'),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: onContinuar,
-              child: const Text('Continuar'),
-            ),
-          ],
+          ),
+          LinearProgressIndicator(
+            value: progresso,
+            minHeight: 3,
+            backgroundColor: AppTheme.superficieElevada,
+            color: AppTheme.primario,
+          ),
+        ],
         ),
       ),
     );

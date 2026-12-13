@@ -19,8 +19,11 @@ class FakeCompraRepository implements CompraRepository {
   }
 
   @override
-  Future<List<CompraHistorico>> listarHistorico() async =>
-      List<CompraHistorico>.from(historico);
+  Future<List<CompraHistorico>> listarHistorico() async {
+    final copia = List<CompraHistorico>.from(historico);
+    copia.sort((a, b) => b.dataCompra.compareTo(a.dataCompra));
+    return copia;
+  }
 
   @override
   Future<CompraHistorico?> obterHistoricoPorId(String id) async {

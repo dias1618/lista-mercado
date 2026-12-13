@@ -1,5 +1,18 @@
 import '../../domain/entity/preferencias_app.dart';
 
+/// Data do histórico; inclui hora quando não for meia-noite (registros antigos).
+String formatarDataHoraCompra(DateTime data) {
+  final d = data.day.toString().padLeft(2, '0');
+  final m = data.month.toString().padLeft(2, '0');
+  final dataCurta = '$d/$m/${data.year}';
+  if (data.hour == 0 && data.minute == 0 && data.second == 0) {
+    return dataCurta;
+  }
+  final h = data.hour.toString().padLeft(2, '0');
+  final min = data.minute.toString().padLeft(2, '0');
+  return '$dataCurta · $h:$min';
+}
+
 String formatarQuantidadeNumero(double quantidade) {
   return quantidade == quantidade.roundToDouble()
       ? quantidade.toInt().toString()

@@ -45,7 +45,15 @@ class CompraHistorico {
     required List<ItemCompra> itens,
     required this.precoPorItemHabilitado,
     this.valorTotalCompra,
-  })  : dataCompra = DateTime(dataCompra.year, dataCompra.month, dataCompra.day),
+  })  : dataCompra = DateTime(
+          dataCompra.year,
+          dataCompra.month,
+          dataCompra.day,
+          dataCompra.hour,
+          dataCompra.minute,
+          dataCompra.second,
+          dataCompra.millisecond,
+        ),
         itens = List.unmodifiable(itens);
 
   final String id;

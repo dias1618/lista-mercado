@@ -6,12 +6,16 @@ import '../../domain/entity/compra_sessao.dart';
 import '../../domain/entity/item_modelo.dart';
 import '../../domain/entity/modelo_lista.dart';
 import '../../domain/exception/alerta_exception.dart';
-import '../../domain/value/ordenacao_itens_modo.dart';
 import '../providers/dependencias.dart';
 import '../providers/preferencias_app_notifier.dart';
+import '../theme/app_theme.dart';
 import '../util/exibicao_item.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/dialogo_adicionar_item.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/item_modelo_linha.dart';
+import '../widgets/ordenacao_chips_bar.dart';
+import '../widgets/sticky_action_bar.dart';
 
 class ModeloDetalheScreen extends ConsumerStatefulWidget {
   const ModeloDetalheScreen({super.key, required this.modeloId});
@@ -36,9 +40,8 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
 
   Future<void> _carregar() async {
     setState(() => _carregando = true);
-    final modelo = await ref
-        .read(modeloListaRepositoryProvider)
-        .obterPorId(widget.modeloId);
+    final modelo =
+        await ref.read(obterModeloListaUseCaseProvider).execute(widget.modeloId);
     final compraSessaoAtiva =
         await ref.read(obterCompraSessaoAtivaUseCaseProvider).execute();
     if (mounted) {
@@ -51,10 +54,10 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
   }
 
   Future<void> _abrirTelaCompra() async {
-    if (mounted) {
-      await context.push('/compra');
-      await _carregar();
-    }
+    if (!mounted) return;
+    await context.push('/compra');
+    if (!mounted) return;
+    await _carregar();
   }
 
   Future<void> _iniciarCompra({required bool descartarSessaoAnterior}) async {
@@ -69,11 +72,15 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
       if (!mounted) return;
       final compraSessaoAtiva =
           await ref.read(obterCompraSessaoAtivaUseCaseProvider).execute();
+      if (!mounted) return;
       if (compraSessaoAtiva != null &&
           compraSessaoAtiva.modeloId != widget.modeloId) {
         final substituir = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.raioSheet),
+            ),
             title: const Text('Compra em outra lista'),
             content: Text(
               'Há uma compra salva em "${compraSessaoAtiva.modeloNome}". '
@@ -91,6 +98,7 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
             ],
           ),
         );
+        if (!mounted) return;
         if (substituir == true) {
           await _iniciarCompra(descartarSessaoAnterior: true);
         } else if (substituir == false) {
@@ -98,6 +106,7 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
         }
         return;
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.mensagem)),
       );
@@ -108,6 +117,9 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.raioSheet),
+        ),
         title: const Text('Começar compra do zero?'),
         content: const Text(
           'O progresso salvo nesta lista será descartado e os itens '
@@ -130,50 +142,35 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     }
   }
 
-  Widget _barraIniciarCompra(ModeloLista modeloLista) {
+  Widget _conteudoBarraCompra(ModeloLista modeloLista) {
     final compraSessaoAtiva = _compraSessaoAtiva;
-    final destaLista =
-        compraSessaoAtiva != null && compraSessaoAtiva.modeloId == modeloLista.id;
-  if (destaLista) {
+    final destaLista = compraSessaoAtiva != null &&
+        compraSessaoAtiva.modeloId == modeloLista.id;
+    if (destaLista) {
       final comprados = compraSessaoAtiva.itens
           .where((itemCompra) => itemCompra.comprado)
           .length;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Compra salva · $comprados/${compraSessaoAtiva.itens.length} itens marcados',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _confirmarNovaCompra,
-                  child: const Text('Nova compra'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: FilledButton(
-                  onPressed: _abrirTelaCompra,
-                  child: const Text('Continuar compra'),
-                ),
-              ),
-            ],
-          ),
-        ],
+      return BarraCompraSalvaNoModelo(
+        itensMarcados: comprados,
+        totalItens: compraSessaoAtiva.itens.length,
+        onContinuar: _abrirTelaCompra,
+        onRecomecar: _confirmarNovaCompra,
       );
     }
-    return FilledButton(
-      onPressed: modeloLista.itens.isEmpty
+    final total = modeloLista.itens.length;
+    return StickyActionBar(
+      textoAuxiliar: total == 0
           ? null
-          : () => _iniciarCompra(descartarSessaoAnterior: false),
-      child: const Text('Iniciar compra'),
+          : '$total ${total == 1 ? 'item pronto' : 'itens prontos'} para comprar',
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: modeloLista.itens.isEmpty
+              ? null
+              : () => _iniciarCompra(descartarSessaoAnterior: false),
+          child: const Text('Iniciar compra'),
+        ),
+      ),
     );
   }
 
@@ -184,6 +181,9 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     final novoNome = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.raioSheet),
+        ),
         title: const Text('Renomear lista'),
         content: TextField(
           controller: controller,
@@ -209,9 +209,10 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
           );
       await _carregar();
     } on AlertaException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.mensagem)),
+      );
     }
   }
 
@@ -219,6 +220,9 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.raioSheet),
+        ),
         title: const Text('Excluir lista'),
         content: const Text('Esta ação não pode ser desfeita. Deseja excluir?'),
         actions: [
@@ -235,7 +239,7 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     );
     if (confirmar != true) return;
     await ref.read(excluirModeloListaUseCaseProvider).execute(widget.modeloId);
-    if (mounted) Navigator.pop(context);
+    if (mounted) context.pop();
   }
 
   Future<void> _adicionarItem() async {
@@ -271,9 +275,10 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
           );
       await _carregar();
     } on AlertaException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.mensagem)),
+      );
     }
   }
 
@@ -317,11 +322,10 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
           );
       await _carregar();
     } on AlertaException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.mensagem)),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.mensagem)),
+      );
     }
   }
 
@@ -329,6 +333,9 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.raioSheet),
+        ),
         title: const Text('Remover item'),
         content: Text(
           'Remover "${itemModelo.produto}" desta lista?',
@@ -354,24 +361,18 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
           );
       await _carregar();
     } on AlertaException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.mensagem)),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.mensagem)),
+      );
     }
   }
 
-  Widget _chipOrdenacao(OrdenacaoItensModo modo, String rotulo) {
-    final selecionado = ref.watch(ordenacaoModoProvider) == modo;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        label: Text(rotulo),
-        selected: selecionado,
-        onSelected: (_) =>
-            ref.read(ordenacaoModoProvider.notifier).state = modo,
-      ),
+  Widget? _fabAdicionar(bool layoutLargo) {
+    if (layoutLargo) return null;
+    return FloatingActionButton(
+      onPressed: _adicionarItem,
+      child: const Icon(Icons.add),
     );
   }
 
@@ -393,48 +394,70 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
 
     final preferenciasApp = ref.watch(preferenciasAppProvider);
     final modo = ref.watch(ordenacaoModoProvider);
-    final itens = ref
-        .read(ordenacaoItensProvider)
-        .aplicar(modeloLista.itens, modo);
+    final itens = ref.read(ordenacaoItensProvider).aplicar(modeloLista.itens, modo);
+    final layoutLargo =
+        MediaQuery.sizeOf(context).width >= AppTheme.breakpointLargo;
 
     return AppShell(
       title: modeloLista.nome,
       actions: [
-        IconButton(onPressed: _renomear, icon: const Icon(Icons.edit_outlined)),
-        IconButton(onPressed: _excluir, icon: const Icon(Icons.delete_outline)),
-      ],
-      floatingActionButton: FloatingActionButton(
-        onPressed: _adicionarItem,
-        child: const Icon(Icons.add),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: _barraIniciarCompra(modeloLista),
+        PopupMenuButton<String>(
+          onSelected: (acao) {
+            switch (acao) {
+              case 'renomear':
+                _renomear();
+              case 'excluir':
+                _excluir();
+            }
+          },
+          itemBuilder: (context) => [
+            const PopupMenuItem(value: 'renomear', child: Text('Renomear')),
+            PopupMenuItem(
+              value: 'excluir',
+              child: Text(
+                'Excluir',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ],
         ),
-      ),
+      ],
+      floatingActionButton: _fabAdicionar(layoutLargo),
+      bottomNavigationBar: _conteudoBarraCompra(modeloLista),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(
-              children: [
-                _chipOrdenacao(OrdenacaoItensModo.nome, 'Nome'),
-                if (preferenciasApp.controlePorCategoria)
-                  _chipOrdenacao(OrdenacaoItensModo.categoria, 'Categoria'),
-                _chipOrdenacao(OrdenacaoItensModo.ordemCadastro, 'Ordem'),
-              ],
+          if (layoutLargo)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.paddingPagina,
+                AppTheme.paddingPagina,
+                AppTheme.paddingPagina,
+                0,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  onPressed: _adicionarItem,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Adicionar item'),
+                ),
+              ),
             ),
+          OrdenacaoChipsBar(
+            controlePorCategoria: preferenciasApp.controlePorCategoria,
           ),
           Expanded(
             child: itens.isEmpty
-                ? const Center(
-                    child: Text('Adicione itens ao seu modelo'),
+                ? EmptyState(
+                    icon: Icons.shopping_basket_outlined,
+                    titulo: 'Lista vazia',
+                    mensagem: 'Adicione o que você costuma comprar',
+                    acaoRotulo: 'Adicionar item',
+                    onAcao: _adicionarItem,
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.only(top: 8, bottom: 16),
                     itemCount: itens.length,
                     itemBuilder: (context, index) {
                       final item = itens[index];
@@ -444,10 +467,14 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
                         background: Container(
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 20),
-                          margin: const EdgeInsets.only(bottom: 8),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: AppTheme.paddingPagina,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade400,
-                            borderRadius: BorderRadius.circular(12),
+                            color: Theme.of(context).colorScheme.error,
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.raioCard),
                           ),
                           child: const Icon(
                             Icons.delete_outline,
@@ -495,38 +522,11 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
                             await _carregar();
                           }
                         },
-                        child: Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            onTap: () => _editarItem(item),
-                            title: Text(item.produto),
-                            subtitle: Text(
-                              rotuloDetalheItem(
-                                quantidade: item.quantidade,
-                                unidade: item.unidade,
-                                categoria: item.categoria,
-                                preferenciasApp: preferenciasApp,
-                              ),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Editar',
-                                  onPressed: () => _editarItem(item),
-                                  icon: const Icon(Icons.edit_outlined),
-                                ),
-                                IconButton(
-                                  tooltip: 'Remover',
-                                  onPressed: () => _removerItem(item),
-                                  icon: Icon(
-                                    Icons.delete_outline,
-                                    color: Colors.red.shade400,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        child: ItemModeloLinha(
+                          itemModelo: item,
+                          preferenciasApp: preferenciasApp,
+                          onEditar: () => _editarItem(item),
+                          onRemover: () => _removerItem(item),
                         ),
                       );
                     },

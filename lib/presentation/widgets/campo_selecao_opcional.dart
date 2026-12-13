@@ -10,6 +10,7 @@ class CampoSelecaoOpcional extends StatelessWidget {
     required this.onAlterado,
     this.incluirOpcaoNenhum = true,
     this.rotuloNenhum = 'Nenhum',
+    this.exibirRotuloNoCampo = true,
   });
 
   final String label;
@@ -18,13 +19,16 @@ class CampoSelecaoOpcional extends StatelessWidget {
   final ValueChanged<String?> onAlterado;
   final bool incluirOpcaoNenhum;
   final String rotuloNenhum;
+  final bool exibirRotuloNoCampo;
 
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String?>(
       key: ValueKey('$label-$valor-$incluirOpcaoNenhum'),
       initialValue: valor,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(
+        labelText: exibirRotuloNoCampo ? label : null,
+      ),
       items: [
         if (incluirOpcaoNenhum)
           DropdownMenuItem<String?>(

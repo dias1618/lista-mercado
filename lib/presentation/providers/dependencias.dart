@@ -21,6 +21,7 @@ import '../../application/usecase/obter_historico_compra_use_case.dart';
 import '../../application/usecase/criar_modelo_lista_use_case.dart';
 import '../../application/usecase/excluir_modelo_lista_use_case.dart';
 import '../../application/usecase/listar_modelos_lista_use_case.dart';
+import '../../application/usecase/obter_modelo_lista_use_case.dart';
 import '../../application/usecase/renomear_modelo_lista_use_case.dart';
 import '../../application/usecase/salvar_apelido_use_case.dart';
 import '../../domain/entity/compra_sessao.dart';
@@ -90,6 +91,12 @@ final criarModeloListaUseCaseProvider = Provider<CriarModeloListaUseCase>((ref) 
 final listarModelosListaUseCaseProvider =
     Provider<ListarModelosListaUseCase>((ref) {
   return ListarModelosListaUseCase(
+    modeloListaRepository: ref.watch(modeloListaRepositoryProvider),
+  );
+});
+
+final obterModeloListaUseCaseProvider = Provider<ObterModeloListaUseCase>((ref) {
+  return ObterModeloListaUseCase(
     modeloListaRepository: ref.watch(modeloListaRepositoryProvider),
   );
 });
@@ -251,3 +258,6 @@ final ordenacaoModoProvider =
     StateProvider<OrdenacaoItensModo>((ref) => OrdenacaoItensModo.ordemCadastro);
 
 final onboardingConcluidoProvider = StateProvider<bool>((ref) => false);
+
+/// Apelido carregado no composition root; atualizado ao salvar no onboarding.
+final apelidoProvider = StateProvider<String?>((ref) => null);

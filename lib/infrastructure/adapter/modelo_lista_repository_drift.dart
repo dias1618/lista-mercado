@@ -44,27 +44,29 @@ class ModeloListaRepositoryDrift implements ModeloListaRepository {
 
   @override
   Future<void> salvar(ModeloLista modeloLista) async {
-    await _appDatabase.into(_appDatabase.modelos).insertOnConflictUpdate(
-          ModelosCompanion(
-            id: Value(modeloLista.id),
-            nome: Value(modeloLista.nome),
-          ),
-        );
-    await (_appDatabase.delete(_appDatabase.itensModelo)
-          ..where((t) => t.modeloId.equals(modeloLista.id)))
-        .go();
-    for (final item in modeloLista.itens) {
-      await _appDatabase.into(_appDatabase.itensModelo).insert(
-            ItensModeloCompanion.insert(
-              modeloId: modeloLista.id,
-              produto: item.produto,
-              quantidade: item.quantidade,
-              unidade: item.unidade,
-              categoria: item.categoria,
-              ordemCadastro: item.ordemCadastro,
+    await _appDatabase.transaction(() async {
+      await _appDatabase.into(_appDatabase.modelos).insertOnConflictUpdate(
+            ModelosCompanion(
+              id: Value(modeloLista.id),
+              nome: Value(modeloLista.nome),
             ),
           );
-    }
+      await (_appDatabase.delete(_appDatabase.itensModelo)
+            ..where((t) => t.modeloId.equals(modeloLista.id)))
+          .go();
+      for (final item in modeloLista.itens) {
+        await _appDatabase.into(_appDatabase.itensModelo).insert(
+              ItensModeloCompanion.insert(
+                modeloId: modeloLista.id,
+                produto: item.produto,
+                quantidade: item.quantidade,
+                unidade: item.unidade,
+                categoria: item.categoria,
+                ordemCadastro: item.ordemCadastro,
+              ),
+            );
+      }
+    });
   }
 
   Future<ModeloLista> _mapearModelo(String id, String nome) async {

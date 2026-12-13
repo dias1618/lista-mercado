@@ -6,13 +6,18 @@ import '../../domain/entity/compra_sessao.dart';
 import '../../domain/entity/preferencias_app.dart';
 import '../../domain/entity/item_compra.dart';
 import '../../domain/exception/alerta_exception.dart';
-import '../../domain/value/ordenacao_itens_modo.dart';
 import '../providers/dependencias.dart';
 import '../providers/preferencias_app_notifier.dart';
 import '../theme/app_theme.dart';
+import '../util/entrada_monetaria.dart';
 import '../util/exibicao_item.dart';
 import '../widgets/app_shell.dart';
+import '../widgets/app_surface_card.dart';
 import '../widgets/dialogo_adicionar_item.dart';
+import '../widgets/dialogo_entrada_monetaria.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/ordenacao_chips_bar.dart';
+import '../widgets/sticky_action_bar.dart';
 
 String _formatarData(DateTime data) {
   final d = data.day.toString().padLeft(2, '0');
@@ -29,23 +34,31 @@ class CompraSessaoScreen extends ConsumerStatefulWidget {
 
 class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
   CompraSessao? _sessao;
-  bool _carregando = true;
+  bool _carregandoInicial = true;
 
   @override
   void initState() {
     super.initState();
-    _carregar();
+    _carregarInicial();
   }
 
-  Future<void> _carregar() async {
-    setState(() => _carregando = true);
+  Future<void> _carregarInicial() async {
+    setState(() => _carregandoInicial = true);
     final sessao =
-        await ref.read(compraRepositoryProvider).obterSessaoAtiva();
+        await ref.read(obterCompraSessaoAtivaUseCaseProvider).execute();
     if (mounted) {
       setState(() {
         _sessao = sessao;
-        _carregando = false;
+        _carregandoInicial = false;
       });
+    }
+  }
+
+  Future<void> _atualizarSessaoLocal() async {
+    final sessao =
+        await ref.read(obterCompraSessaoAtivaUseCaseProvider).execute();
+    if (mounted) {
+      setState(() => _sessao = sessao);
     }
   }
 
@@ -60,14 +73,37 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
     );
     if (escolhida == null) return;
     await ref.read(atualizarDataCompraUseCaseProvider).execute(escolhida);
-    await _carregar();
+    await _atualizarSessaoLocal();
+    notificarCompraSessaoAlterada(ref);
   }
 
   Future<void> _toggleComprado(int itemId, bool valor) async {
-    await ref
-        .read(atualizarItemCompraUseCaseProvider)
-        .execute(itemId: itemId, comprado: valor);
-    await _carregar();
+    final sessaoAnterior = _sessao;
+    if (sessaoAnterior == null) return;
+
+    final itensAtualizados = sessaoAnterior.itens
+        .map(
+          (item) =>
+              item.id == itemId ? item.marcarComprado(valor) : item,
+        )
+        .toList(growable: false);
+    setState(() => _sessao = sessaoAnterior.comItens(itensAtualizados));
+
+    try {
+      await ref.read(atualizarItemCompraUseCaseProvider).execute(
+            itemId: itemId,
+            comprado: valor,
+          );
+      await _atualizarSessaoLocal();
+      notificarCompraSessaoAlterada(ref);
+    } on AlertaException catch (e) {
+      if (mounted) {
+        setState(() => _sessao = sessaoAnterior);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.mensagem)),
+        );
+      }
+    }
   }
 
   String _quantidadeRotulo(
@@ -82,49 +118,31 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
   }
 
   Future<void> _editarValorCompra(int itemId, double? valorAtual) async {
-    final valorController = TextEditingController(
-      text: valorAtual != null ? valorAtual.toStringAsFixed(2) : '',
-    );
-    final salvar = await showDialog<bool>(
+    final resultadoDialogo = await showDialog<ResultadoDialogoMonetario>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Valor pago nesta compra'),
-        content: TextField(
-          controller: valorController,
-          decoration: const InputDecoration(
-            labelText: 'Valor (R\$)',
-            helperText: 'Só vale para esta compra, não altera o modelo.',
-          ),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Salvar'),
-          ),
-        ],
+      builder: (context) => DialogoEntradaMonetaria(
+        titulo: 'Valor pago nesta compra',
+        rotulo: 'Valor (R\$)',
+        valorInicial: valorAtual,
+        textoHelper: 'Só vale para esta compra, não altera o modelo.',
       ),
     );
-    if (salvar != true) return;
-    final vazio = valorController.text.trim().isEmpty;
-    final valorNum = vazio
-        ? null
-        : double.tryParse(valorController.text.replaceAll(',', '.'));
+    if (!mounted || resultadoDialogo == null || !resultadoDialogo.confirmado) {
+      return;
+    }
+    final valorNum = resultadoDialogo.valor;
+    final limparValor = valorNum == null;
     try {
       await ref.read(atualizarItemCompraUseCaseProvider).execute(
             itemId: itemId,
             valor: valorNum,
-            limparValor: vazio,
+            limparValor: limparValor,
           );
-      await _carregar();
+      await _atualizarSessaoLocal();
     } on AlertaException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensagem)));
       }
     }
   }
@@ -151,7 +169,8 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
     );
     if (confirmar != true) return;
     await ref.read(removerItemCompraUseCaseProvider).execute(itemCompra.id);
-    await _carregar();
+    await _atualizarSessaoLocal();
+    notificarCompraSessaoAlterada(ref);
   }
 
   Future<void> _adicionarProdutoFaltante() async {
@@ -183,51 +202,29 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
               preferenciasApp: preferenciasApp,
             ),
           );
-      await _carregar();
+      await _atualizarSessaoLocal();
+      notificarCompraSessaoAlterada(ref);
     } on AlertaException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensagem)));
       }
     }
   }
 
   Future<({bool cancelou, double? valor})> _solicitarValorTotalCompra() async {
-    final valorController = TextEditingController();
-    final confirmado = await showDialog<bool>(
+    final resultadoDialogo = await showDialog<ResultadoDialogoMonetario>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Valor total da compra'),
-        content: TextField(
-          controller: valorController,
-          decoration: const InputDecoration(
-            labelText: 'Total pago (R\$)',
-          ),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Concluir'),
-          ),
-        ],
+      builder: (context) => const DialogoEntradaMonetaria(
+        titulo: 'Valor total da compra',
+        rotulo: 'Total pago (R\$)',
+        textoConfirmar: 'Concluir',
       ),
     );
-    if (confirmado != true) {
+    if (resultadoDialogo == null || !resultadoDialogo.confirmado) {
       return (cancelou: true, valor: null);
     }
-    final texto = valorController.text.trim();
-    if (texto.isEmpty) {
-      return (cancelou: false, valor: null);
-    }
-    return (
-      cancelou: false,
-      valor: double.tryParse(texto.replaceAll(',', '.')),
-    );
+    return (cancelou: false, valor: resultadoDialogo.valor);
   }
 
   Future<void> _cancelarCompra() async {
@@ -262,7 +259,8 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
       }
     } on AlertaException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensagem)));
       }
     }
   }
@@ -289,47 +287,85 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
       }
     } on AlertaException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensagem)));
       }
     }
   }
 
-  List<ItemCompra> _itensOrdenados() {
-    final sessao = _sessao!;
-    final modo = ref.watch(ordenacaoModoProvider);
-  final copia = List<ItemCompra>.from(sessao.itens);
-    copia.sort((a, b) {
-      switch (modo) {
-        case OrdenacaoItensModo.nome:
-          return a.produto.toLowerCase().compareTo(b.produto.toLowerCase());
-        case OrdenacaoItensModo.categoria:
-          final c =
-              a.categoria.toLowerCase().compareTo(b.categoria.toLowerCase());
-          if (c != 0) return c;
-          return a.produto.toLowerCase().compareTo(b.produto.toLowerCase());
-        case OrdenacaoItensModo.ordemCadastro:
-          return a.ordemCadastro.compareTo(b.ordemCadastro);
-      }
-    });
-    return copia;
+  Widget _resumoSessao(CompraSessao sessao) {
+    final comprados =
+        sessao.itens.where((itemCompra) => itemCompra.comprado).length;
+    final total = sessao.itens.length;
+    final progresso = total == 0 ? 0.0 : comprados / total;
+    return AppSurfaceCard(
+      onTap: _alterarData,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Data da compra',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppTheme.neutro,
+                          ),
+                    ),
+                    Text(
+                      _formatarData(sessao.dataCompra),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.calendar_today, color: AppTheme.primario),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progresso,
+                    minHeight: 6,
+                    backgroundColor: AppTheme.containerPrimario,
+                    color: AppTheme.primario,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                '$comprados/$total',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primarioEscuro,
+                    ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
-  Widget _chipOrdenacao(OrdenacaoItensModo modo, String rotulo) {
-    final selecionado = ref.watch(ordenacaoModoProvider) == modo;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        label: Text(rotulo),
-        selected: selecionado,
-        onSelected: (_) =>
-            ref.read(ordenacaoModoProvider.notifier).state = modo,
-      ),
+  Widget? _fabAdicionar(bool layoutLargo) {
+    if (layoutLargo) return null;
+    return FloatingActionButton.extended(
+      onPressed: _adicionarProdutoFaltante,
+      icon: const Icon(Icons.add),
+      label: const Text('Produto'),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_carregando) {
+    if (_carregandoInicial) {
       return const AppShell(
         title: 'Compra',
         body: Center(child: CircularProgressIndicator()),
@@ -338,175 +374,183 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
     if (_sessao == null) {
       return AppShell(
         title: 'Compra',
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Nenhuma compra em andamento.'),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => context.go('/listas'),
-                child: const Text('Ir para listas'),
-              ),
-            ],
-          ),
+        body: EmptyState(
+          icon: Icons.shopping_cart_outlined,
+          titulo: 'Nenhuma compra em andamento',
+          mensagem: 'Inicie uma compra a partir de uma lista',
+          acaoRotulo: 'Ir para listas',
+          onAcao: () => context.go('/listas'),
         ),
       );
     }
 
     final sessao = _sessao!;
     final preferenciasApp = ref.watch(preferenciasAppProvider);
-    final itens = _itensOrdenados();
+    final modo = ref.watch(ordenacaoModoProvider);
+    final itens = ref.read(ordenacaoItensProvider).aplicarItensCompra(
+          sessao.itens,
+          modo,
+        );
+    final layoutLargo =
+        MediaQuery.sizeOf(context).width >= AppTheme.breakpointLargo;
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) notificarCompraSessaoAlterada(ref);
       },
       child: AppShell(
-      title: sessao.modeloNome,
-      actions: [
-        IconButton(
-          tooltip: 'Cancelar compra',
-          onPressed: _cancelarCompra,
-          icon: const Icon(Icons.close),
-        ),
-      ],
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _adicionarProdutoFaltante,
-        icon: const Icon(Icons.add),
-        label: const Text('Produto'),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: FilledButton(
-            onPressed: _concluir,
-            child: const Text('Concluir compra'),
+        title: sessao.modeloNome,
+        actions: [
+          IconButton(
+            tooltip: 'Cancelar compra',
+            onPressed: _cancelarCompra,
+            icon: const Icon(Icons.close),
           ),
-        ),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            title: const Text('Data da compra'),
-            subtitle: Text(_formatarData(sessao.dataCompra)),
-            trailing: const Icon(Icons.calendar_today),
-            onTap: _alterarData,
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                _chipOrdenacao(OrdenacaoItensModo.nome, 'Nome'),
-                if (preferenciasApp.controlePorCategoria)
-                  _chipOrdenacao(OrdenacaoItensModo.categoria, 'Categoria'),
-                _chipOrdenacao(OrdenacaoItensModo.ordemCadastro, 'Ordem'),
-              ],
+        ],
+        floatingActionButton: _fabAdicionar(layoutLargo),
+        bottomNavigationBar: StickyActionBar(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _concluir,
+              child: const Text('Concluir compra'),
             ),
           ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: itens.length,
-              itemBuilder: (context, index) {
-                final item = itens[index];
-                final nomeEstilo = Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18,
-                      decoration:
-                          item.comprado ? TextDecoration.lineThrough : null,
-                      decorationThickness: 2,
-                      color: item.comprado
-                          ? Colors.grey.shade600
-                          : AppTheme.primarioEscuro,
-                    );
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  clipBehavior: Clip.antiAlias,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () =>
-                              _toggleComprado(item.id, !item.comprado),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 12, 8, 12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                IgnorePointer(
-                                  child: Checkbox(
-                                    value: item.comprado,
-                                    activeColor: AppTheme.primario,
-                                    onChanged: (_) {},
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _resumoSessao(sessao),
+            if (layoutLargo)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.paddingPagina,
+                  0,
+                  AppTheme.paddingPagina,
+                  AppTheme.espacoSecao,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _adicionarProdutoFaltante,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Adicionar produto'),
+                  ),
+                ),
+              ),
+            OrdenacaoChipsBar(
+              controlePorCategoria: preferenciasApp.controlePorCategoria,
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 16),
+                itemCount: itens.length,
+                itemBuilder: (context, index) {
+                  final item = itens[index];
+                  final nomeEstilo =
+                      Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            decoration: item.comprado
+                                ? TextDecoration.lineThrough
+                                : null,
+                            decorationThickness: 2,
+                            color: item.comprado
+                                ? AppTheme.neutro
+                                : AppTheme.primarioEscuro,
+                          );
+                  return AppSurfaceCard(
+                    margin: const EdgeInsets.only(
+                      left: AppTheme.paddingPagina,
+                      right: AppTheme.paddingPagina,
+                      bottom: AppTheme.espacoSecao,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () =>
+                                _toggleComprado(item.id, !item.comprado),
+                            borderRadius:
+                                BorderRadius.circular(AppTheme.raioCard),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  IgnorePointer(
+                                    child: Checkbox(
+                                      value: item.comprado,
+                                      activeColor: AppTheme.primario,
+                                      onChanged: (_) {},
+                                    ),
                                   ),
-                                ),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              item.produto,
-                                              style: nomeEstilo,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                item.produto,
+                                                style: nomeEstilo,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(width: 8),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              _quantidadeRotulo(
+                                                item,
+                                                preferenciasApp,
+                                              ),
+                                              style: const TextStyle(
+                                                fontSize: 22,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppTheme.primario,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (preferenciasApp
+                                            .controlePorCategoria) ...[
+                                          const SizedBox(height: 2),
                                           Text(
-                                            _quantidadeRotulo(
-                                              item,
-                                              preferenciasApp,
-                                            ),
+                                            item.categoria,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: AppTheme.neutro,
+                                                ),
+                                          ),
+                                        ],
+                                        if (preferenciasApp.precoNaCompra &&
+                                            item.valor != null) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            EntradaMonetaria.exibirReais(item.valor!),
                                             style: const TextStyle(
-                                              fontSize: 22,
-                                              fontWeight: FontWeight.w800,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
                                               color: AppTheme.primario,
                                             ),
                                           ),
                                         ],
-                                      ),
-                                      if (preferenciasApp
-                                          .controlePorCategoria) ...[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          item.categoria,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey.shade600,
-                                          ),
-                                        ),
                                       ],
-                                      if (preferenciasApp.precoNaCompra &&
-                                          item.valor != null) ...[
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          'R\$ ${item.valor!.toStringAsFixed(2)}',
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppTheme.primario,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      if (preferenciasApp.precoNaCompra)
+                        if (preferenciasApp.precoNaCompra)
                           IconButton(
                             tooltip: 'Lançar valor',
                             onPressed: () =>
@@ -515,7 +559,7 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
                               Icons.payments_outlined,
                               color: item.valor != null
                                   ? AppTheme.primario
-                                  : Colors.grey.shade500,
+                                  : AppTheme.neutroClaro,
                             ),
                           ),
                         IconButton(
@@ -523,17 +567,17 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
                           onPressed: () => _removerItemCompra(item),
                           icon: Icon(
                             Icons.remove_circle_outline,
-                            color: Colors.red.shade400,
+                            color: Theme.of(context).colorScheme.error,
                           ),
                         ),
-                    ],
-                  ),
-                );
-              },
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
