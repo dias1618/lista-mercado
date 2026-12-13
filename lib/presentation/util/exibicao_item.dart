@@ -13,6 +13,7 @@ String rotuloQuantidadeUnidade({
 }) {
   final numero = formatarQuantidadeNumero(quantidade);
   if (!preferenciasApp.controlePorUnidades) return numero;
+  if (unidade.trim().isEmpty) return numero;
   return '$numero $unidade';
 }
 
@@ -29,7 +30,7 @@ String rotuloDetalheItem({
       preferenciasApp: preferenciasApp,
     ),
   ];
-  if (preferenciasApp.controlePorCategoria) {
+  if (preferenciasApp.controlePorCategoria && categoria.trim().isNotEmpty) {
     partes.add(categoria);
   }
   if (partes.length == 1) return partes.first;
@@ -40,7 +41,9 @@ String unidadeParaGravacao({
   required String unidadeEscolhida,
   required PreferenciasApp preferenciasApp,
 }) =>
-    preferenciasApp.controlePorUnidades ? unidadeEscolhida : 'un';
+    preferenciasApp.controlePorUnidades
+        ? unidadeEscolhida.trim().toUpperCase()
+        : 'UN';
 
 String categoriaParaGravacao({
   required String categoriaEscolhida,

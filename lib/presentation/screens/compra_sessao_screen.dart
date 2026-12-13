@@ -12,6 +12,7 @@ import '../providers/preferencias_app_notifier.dart';
 import '../theme/app_theme.dart';
 import '../util/exibicao_item.dart';
 import '../widgets/app_shell.dart';
+import '../widgets/dialogo_adicionar_item.dart';
 
 String _formatarData(DateTime data) {
   final d = data.day.toString().padLeft(2, '0');
@@ -156,80 +157,29 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
   Future<void> _adicionarProdutoFaltante() async {
     final catalogoSistema = ref.read(catalogoSistemaProvider);
     final preferenciasApp = ref.read(preferenciasAppProvider);
-    final produtoController = TextEditingController();
-    final quantidadeController = TextEditingController(text: '1');
-    var unidade = catalogoSistema.unidades.first;
-    var categoria = catalogoSistema.categorias.first;
-
-    final salvar = await showDialog<bool>(
+    final resultado = await showDialog<ResultadoDialogoItem>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: const Text('Produto faltante'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: produtoController,
-                  decoration: const InputDecoration(labelText: 'Produto'),
-                  autofocus: true,
-                ),
-                TextField(
-                  controller: quantidadeController,
-                  decoration: const InputDecoration(labelText: 'Quantidade'),
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                ),
-                if (preferenciasApp.controlePorUnidades)
-                  DropdownButtonFormField<String>(
-                    initialValue: unidade,
-                    decoration: const InputDecoration(labelText: 'Unidade'),
-                    items: catalogoSistema.unidades
-                        .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-                        .toList(),
-                    onChanged: (v) => setLocal(() => unidade = v ?? unidade),
-                  ),
-                if (preferenciasApp.controlePorCategoria)
-                  DropdownButtonFormField<String>(
-                    initialValue: categoria,
-                    decoration: const InputDecoration(labelText: 'Categoria'),
-                    items: catalogoSistema.categorias
-                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                        .toList(),
-                    onChanged: (v) => setLocal(() => categoria = v ?? categoria),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Adicionar'),
-            ),
-          ],
-        ),
+      builder: (context) => DialogoAdicionarItem(
+        titulo: 'Produto faltante',
+        textoConfirmar: 'Adicionar',
+        preferenciasApp: preferenciasApp,
+        unidadesSugestao: catalogoSistema.unidades,
+        categoriasSugestao: catalogoSistema.categorias,
+        autofocusProduto: true,
       ),
     );
-    if (salvar != true) return;
-    final quantidade = double.tryParse(
-          quantidadeController.text.replaceAll(',', '.'),
-        ) ??
-        0;
+    if (resultado == null) return;
+
     try {
       await ref.read(adicionarItemCompraUseCaseProvider).execute(
-            produto: produtoController.text,
-            quantidade: quantidade,
+            produto: resultado.produto,
+            quantidade: resultado.quantidade,
             unidade: unidadeParaGravacao(
-              unidadeEscolhida: unidade,
+              unidadeEscolhida: resultado.unidade,
               preferenciasApp: preferenciasApp,
             ),
             categoria: categoriaParaGravacao(
-              categoriaEscolhida: categoria,
+              categoriaEscolhida: resultado.categoria,
               preferenciasApp: preferenciasApp,
             ),
           );

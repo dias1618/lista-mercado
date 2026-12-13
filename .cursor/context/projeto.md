@@ -31,7 +31,7 @@ Raiz do repositório = app Flutter (`lib/`, `test/`, etc.).
 - **Modelo de lista**: conjunto de itens; cada item = produto desejado + quantidade; unidade escolhida em combo pré-definido
 - **Uso / compra**: partir de um modelo; registrar progresso do que foi comprando; data da compra registrada; mercado e valor por item opcionais
 - **Categorias**: fornecidas pelo sistema para produtos
-- **IU-002**: cadastro de mercados (Configurações) e agendamentos no drawer; lembretes por notificação ainda fora
+- **IU-002**: cadastro de mercados (Configurações) e seleção na compra
 
 ## Padrões da pessoa
 

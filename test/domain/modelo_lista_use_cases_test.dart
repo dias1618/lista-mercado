@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lista_mercado/application/usecase/adicionar_item_modelo_use_case.dart';
+import 'package:lista_mercado/application/usecase/atualizar_item_modelo_use_case.dart';
+import 'package:lista_mercado/application/usecase/remover_item_modelo_use_case.dart';
 import 'package:lista_mercado/application/usecase/criar_modelo_lista_use_case.dart';
 import 'package:lista_mercado/application/usecase/excluir_modelo_lista_use_case.dart';
 import 'package:lista_mercado/application/usecase/listar_modelos_lista_use_case.dart';
@@ -109,5 +111,94 @@ void main() {
     );
 
     expect(modeloListaRepository.itensDo(id), hasLength(1));
+  });
+
+  test('atualizar item altera produto e mantém ordem', () async {
+    final modeloListaRepository = FakeModeloListaRepository();
+    final criarModeloListaUseCase = CriarModeloListaUseCase(
+      catalogoMensagens: catalogoMensagens,
+      modeloListaRepository: modeloListaRepository,
+    );
+    final adicionarItemModeloUseCase = AdicionarItemModeloUseCase(
+      catalogoMensagens: catalogoMensagens,
+      catalogoSistema: catalogoSistema,
+      modeloListaRepository: modeloListaRepository,
+    );
+    final atualizarItemModeloUseCase = AtualizarItemModeloUseCase(
+      catalogoMensagens: catalogoMensagens,
+      catalogoSistema: catalogoSistema,
+      modeloListaRepository: modeloListaRepository,
+    );
+
+    await criarModeloListaUseCase.execute(nome: 'Feira');
+    final id = (await modeloListaRepository.listar()).first.id;
+    await adicionarItemModeloUseCase.execute(
+      modeloId: id,
+      produto: 'Banana',
+      quantidade: 1,
+      unidade: 'UN',
+      categoria: 'Hortifruti',
+    );
+    final ordem =
+        (await modeloListaRepository.obterPorId(id))!.itens.first.ordemCadastro;
+
+    await atualizarItemModeloUseCase.execute(
+      modeloId: id,
+      ordemCadastro: ordem,
+      produto: 'Banana prata',
+      quantidade: 6,
+      unidade: 'UN',
+      categoria: 'Hortifruti',
+    );
+
+    final item = (await modeloListaRepository.obterPorId(id))!.itens.single;
+    expect(item.produto, 'Banana prata');
+    expect(item.quantidade, 6);
+    expect(item.ordemCadastro, ordem);
+  });
+
+  test('remover item reduz lista persistida', () async {
+    final modeloListaRepository = FakeModeloListaRepository();
+    final criarModeloListaUseCase = CriarModeloListaUseCase(
+      catalogoMensagens: catalogoMensagens,
+      modeloListaRepository: modeloListaRepository,
+    );
+    final adicionarItemModeloUseCase = AdicionarItemModeloUseCase(
+      catalogoMensagens: catalogoMensagens,
+      catalogoSistema: catalogoSistema,
+      modeloListaRepository: modeloListaRepository,
+    );
+    final removerItemModeloUseCase = RemoverItemModeloUseCase(
+      catalogoMensagens: catalogoMensagens,
+      modeloListaRepository: modeloListaRepository,
+    );
+
+    await criarModeloListaUseCase.execute(nome: 'Feira');
+    final id = (await modeloListaRepository.listar()).first.id;
+    await adicionarItemModeloUseCase.execute(
+      modeloId: id,
+      produto: 'A',
+      quantidade: 1,
+      unidade: 'UN',
+      categoria: '',
+    );
+    await adicionarItemModeloUseCase.execute(
+      modeloId: id,
+      produto: 'B',
+      quantidade: 1,
+      unidade: 'UN',
+      categoria: '',
+    );
+    final ordemA =
+        (await modeloListaRepository.obterPorId(id))!.itens.first.ordemCadastro;
+
+    await removerItemModeloUseCase.execute(
+      modeloId: id,
+      ordemCadastro: ordemA,
+    );
+
+    final itens = (await modeloListaRepository.obterPorId(id))!.itens;
+    expect(itens, hasLength(1));
+    expect(itens.single.produto, 'B');
   });
 }

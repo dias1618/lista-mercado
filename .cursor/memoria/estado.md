@@ -28,27 +28,26 @@ Nenhuma
 
 Feito:
 Alterado nesta rodada:
-IU-002: CRUD de mercados em Configurações, combo na compra, drawer Agendamentos com criar/listar/excluir; banco schema v3.
+Removido agendamento (código, UI, preferência, tabela); mercados mantidos; schema v4.
 Preciso de você:
-Testar mercados, compra com mercado cadastrado e agendamento; reportar ou Seguir.
+Testar mercados e compra; reportar ou Seguir.
 Próximo:
 pessoa
 Resto:
-Notificações de lembrete (fora de escopo REQ-002); outras prefs em Configurações.
+Outras prefs em Configurações.
 Commit sugerido:
 Título:
-feat(IU-002): mercados cadastrados e agendamentos
+feat: mercados na compra; remove agendamentos
 Descrição:
-Persistência Drift para mercados e agendamentos; telas Configurações/Mercados/Agendamentos; seleção de mercado na compra.
+Cadastro de mercados e seleção na compra; remove feature de agendamento e migração Drift v4.
 
 ## Função atual
 
-Mercados e agendamentos
+Mercados e UI de itens
 
 ## Funções
 
 - [ ] Mercados e compra
-- [ ] Agendamentos
 
 ## Processos do ciclo
 

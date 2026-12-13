@@ -11,7 +11,7 @@ void main() {
   ItemModelo novoItem({
     required String produto,
     required double quantidade,
-    String unidade = 'un',
+    String unidade = 'UN',
     String categoria = 'Mercearia',
     int ordemCadastro = 1,
   }) {
@@ -40,18 +40,29 @@ void main() {
     );
   });
 
-  test('rejeita unidade fora do catálogo', () {
-    expect(
-      () => novoItem(produto: 'Arroz', quantidade: 1, unidade: 'tonelada'),
-      throwsA(isA<AlertaException>()),
+  test('aceita unidade e categoria vazias', () {
+    final itemModelo = novoItem(
+      produto: 'Arroz',
+      quantidade: 1,
+      unidade: '   ',
+      categoria: '',
     );
+
+    expect(itemModelo.unidade, '');
+    expect(itemModelo.categoria, '');
   });
 
-  test('rejeita categoria fora do catálogo', () {
-    expect(
-      () => novoItem(produto: 'Arroz', quantidade: 1, categoria: 'Eletrônicos'),
-      throwsA(isA<AlertaException>()),
-    );
+  test('normaliza unidade para maiúsculas', () {
+    final itemModelo = novoItem(produto: 'Arroz', quantidade: 1, unidade: 'kg');
+
+    expect(itemModelo.unidade, 'KG');
+  });
+
+  test('aceita categoria livre', () {
+    final itemModelo =
+        novoItem(produto: 'Arroz', quantidade: 1, categoria: 'Eletrônicos');
+
+    expect(itemModelo.categoria, 'Eletrônicos');
   });
 
   test('aceita item válido com quantidade positiva', () {

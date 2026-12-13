@@ -1,33 +1,35 @@
 class CatalogoSistema {
-  static const List<String> _categorias = [
+  static const List<String> _categoriasPadrao = [
     'Hortifruti',
     'Carnes e frios',
-    'Laticínios',
-    'Mercearia',
     'Padaria',
-    'Bebidas',
     'Limpeza',
-    'Higiene pessoal',
+    'Higiene Pessoal',
     'Pet',
-    'Outros',
+    'Bebidas',
+    'Mercearia',
   ];
 
-  static const List<String> _unidades = [
-    'un',
-    'kg',
-    'g',
-    'L',
-    'ml',
-    'pct',
-    'cx',
-    'dz',
+  static const List<String> _unidadesPadrao = [
+    'UN',
+    'CX',
   ];
 
-  List<String> get categorias => List.unmodifiable(_categorias);
+  static const int _tamanhoMaximoTexto = 40;
 
-  List<String> get unidades => List.unmodifiable(_unidades);
+  List<String> get categorias => List.unmodifiable(_categoriasPadrao);
 
-  bool categoriaValida(String categoria) => _categorias.contains(categoria);
+  List<String> get unidades => List.unmodifiable(_unidadesPadrao);
 
-  bool unidadeValida(String unidade) => _unidades.contains(unidade);
+  String normalizarUnidade(String unidade) => unidade.trim().toUpperCase();
+
+  bool unidadeValida(String unidade) {
+    final valor = normalizarUnidade(unidade);
+    return valor.isEmpty || valor.length <= _tamanhoMaximoTexto;
+  }
+
+  bool categoriaValida(String categoria) {
+    final valor = categoria.trim();
+    return valor.isEmpty || valor.length <= _tamanhoMaximoTexto;
+  }
 }

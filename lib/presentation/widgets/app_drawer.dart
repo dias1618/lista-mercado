@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/dependencias.dart';
-import '../providers/preferencias_app_notifier.dart';
 import '../theme/app_theme.dart';
 
 class AppDrawer extends ConsumerWidget {
@@ -13,7 +12,6 @@ class AppDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preferenciasLocal = ref.watch(preferenciasLocalProvider);
-    final preferenciasApp = ref.watch(preferenciasAppProvider);
     return Drawer(
       child: SafeArea(
         child: FutureBuilder<String?>(
@@ -53,15 +51,6 @@ class AppDrawer extends ConsumerWidget {
                     context.go('/historico');
                   },
                 ),
-                if (preferenciasApp.agendamentoHabilitado)
-                  ListTile(
-                    leading: const Icon(Icons.event),
-                    title: const Text('Agendamentos'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.go('/agendamentos');
-                    },
-                  ),
                 ListTile(
                   leading: const Icon(Icons.info_outline),
                   title: const Text('Sobre'),

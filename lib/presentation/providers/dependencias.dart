@@ -3,13 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../application/usecase/adicionar_item_compra_use_case.dart';
 import '../../application/usecase/adicionar_item_modelo_use_case.dart';
+import '../../application/usecase/atualizar_item_modelo_use_case.dart';
+import '../../application/usecase/remover_item_modelo_use_case.dart';
 import '../../application/usecase/remover_item_compra_use_case.dart';
 import '../../application/usecase/atualizar_mercado_use_case.dart';
-import '../../application/usecase/criar_agendamento_mercado_use_case.dart';
 import '../../application/usecase/criar_mercado_use_case.dart';
-import '../../application/usecase/excluir_agendamento_mercado_use_case.dart';
 import '../../application/usecase/excluir_mercado_use_case.dart';
-import '../../application/usecase/listar_agendamentos_mercado_use_case.dart';
 import '../../application/usecase/listar_mercados_use_case.dart';
 import '../../application/usecase/atualizar_data_compra_use_case.dart';
 import '../../application/usecase/atualizar_item_compra_use_case.dart';
@@ -24,14 +23,12 @@ import '../../application/usecase/renomear_modelo_lista_use_case.dart';
 import '../../application/usecase/salvar_apelido_use_case.dart';
 import '../../domain/catalogo/catalogo_mensagens.dart';
 import '../../domain/catalogo/catalogo_sistema.dart';
-import '../../domain/port/agendamento_mercado_repository.dart';
 import '../../domain/port/compra_repository.dart';
 import '../../domain/port/mercado_repository.dart';
 import '../../domain/port/modelo_lista_repository.dart';
 import '../../domain/port/preferencias_local.dart';
 import '../../domain/service/ordenacao_itens.dart';
 import '../../domain/value/ordenacao_itens_modo.dart';
-import '../../infrastructure/adapter/agendamento_mercado_repository_drift.dart';
 import '../../infrastructure/adapter/compra_repository_drift.dart';
 import '../../infrastructure/adapter/mercado_repository_drift.dart';
 import '../../infrastructure/adapter/modelo_lista_repository_drift.dart';
@@ -118,6 +115,23 @@ final adicionarItemModeloUseCaseProvider =
   );
 });
 
+final atualizarItemModeloUseCaseProvider =
+    Provider<AtualizarItemModeloUseCase>((ref) {
+  return AtualizarItemModeloUseCase(
+    catalogoMensagens: ref.watch(catalogoMensagensProvider),
+    catalogoSistema: ref.watch(catalogoSistemaProvider),
+    modeloListaRepository: ref.watch(modeloListaRepositoryProvider),
+  );
+});
+
+final removerItemModeloUseCaseProvider =
+    Provider<RemoverItemModeloUseCase>((ref) {
+  return RemoverItemModeloUseCase(
+    catalogoMensagens: ref.watch(catalogoMensagensProvider),
+    modeloListaRepository: ref.watch(modeloListaRepositoryProvider),
+  );
+});
+
 final iniciarCompraUseCaseProvider = Provider<IniciarCompraUseCase>((ref) {
   return IniciarCompraUseCase(
     catalogoMensagens: ref.watch(catalogoMensagensProvider),
@@ -180,13 +194,6 @@ final mercadoRepositoryProvider = Provider<MercadoRepository>((ref) {
   return MercadoRepositoryDrift(appDatabase: ref.watch(appDatabaseProvider));
 });
 
-final agendamentoMercadoRepositoryProvider =
-    Provider<AgendamentoMercadoRepository>((ref) {
-  return AgendamentoMercadoRepositoryDrift(
-    appDatabase: ref.watch(appDatabaseProvider),
-  );
-});
-
 final criarMercadoUseCaseProvider = Provider<CriarMercadoUseCase>((ref) {
   return CriarMercadoUseCase(
     catalogoMensagens: ref.watch(catalogoMensagensProvider),
@@ -210,28 +217,6 @@ final atualizarMercadoUseCaseProvider = Provider<AtualizarMercadoUseCase>((ref) 
 final excluirMercadoUseCaseProvider = Provider<ExcluirMercadoUseCase>((ref) {
   return ExcluirMercadoUseCase(
     mercadoRepository: ref.watch(mercadoRepositoryProvider),
-  );
-});
-
-final criarAgendamentoMercadoUseCaseProvider =
-    Provider<CriarAgendamentoMercadoUseCase>((ref) {
-  return CriarAgendamentoMercadoUseCase(
-    catalogoMensagens: ref.watch(catalogoMensagensProvider),
-    agendamentoMercadoRepository: ref.watch(agendamentoMercadoRepositoryProvider),
-  );
-});
-
-final listarAgendamentosMercadoUseCaseProvider =
-    Provider<ListarAgendamentosMercadoUseCase>((ref) {
-  return ListarAgendamentosMercadoUseCase(
-    agendamentoMercadoRepository: ref.watch(agendamentoMercadoRepositoryProvider),
-  );
-});
-
-final excluirAgendamentoMercadoUseCaseProvider =
-    Provider<ExcluirAgendamentoMercadoUseCase>((ref) {
-  return ExcluirAgendamentoMercadoUseCase(
-    agendamentoMercadoRepository: ref.watch(agendamentoMercadoRepositoryProvider),
   );
 });
 

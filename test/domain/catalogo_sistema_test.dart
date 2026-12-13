@@ -4,26 +4,33 @@ import 'package:lista_mercado/domain/catalogo/catalogo_sistema.dart';
 void main() {
   final catalogoSistema = CatalogoSistema();
 
-  test('categorias incluem as dez opções mínimas do REQ', () {
-  const esperadas = {
+  test('categorias padrão para sugestão na UI', () {
+    const esperadas = {
       'Hortifruti',
       'Carnes e frios',
-      'Laticínios',
-      'Mercearia',
       'Padaria',
-      'Bebidas',
       'Limpeza',
-      'Higiene pessoal',
+      'Higiene Pessoal',
       'Pet',
-      'Outros',
+      'Bebidas',
+      'Mercearia',
     };
 
-    expect(catalogoSistema.categorias.toSet(), containsAll(esperadas));
+    expect(catalogoSistema.categorias.toSet(), esperadas);
   });
 
-  test('unidades incluem as oito opções mínimas do REQ', () {
-    const esperadas = {'un', 'kg', 'g', 'L', 'ml', 'pct', 'cx', 'dz'};
+  test('unidades padrão para sugestão na UI', () {
+    expect(catalogoSistema.unidades, ['UN', 'CX']);
+  });
 
-    expect(catalogoSistema.unidades.toSet(), containsAll(esperadas));
+  test('aceita unidade e categoria digitadas pelo usuário', () {
+    expect(catalogoSistema.unidadeValida('kg'), isTrue);
+    expect(catalogoSistema.categoriaValida('Eletrônicos'), isTrue);
+    expect(catalogoSistema.normalizarUnidade('  cx '), 'CX');
+  });
+
+  test('aceita unidade ou categoria vazia (opcional)', () {
+    expect(catalogoSistema.unidadeValida('   '), isTrue);
+    expect(catalogoSistema.categoriaValida(''), isTrue);
   });
 }

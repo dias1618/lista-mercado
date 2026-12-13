@@ -71,15 +71,3 @@ class MercadosCadastro extends Table {
   @override
   Set<Column<Object>>? get primaryKey => {id};
 }
-
-class AgendamentosMercado extends Table {
-  TextColumn get id => text()();
-  IntColumn get dataHoraEpoch => integer()();
-  TextColumn get mercadoId => text().nullable()();
-  TextColumn get mercadoTexto => text().nullable()();
-  TextColumn get modeloId => text().nullable()();
-  TextColumn get modeloNome => text().nullable()();
-
-  @override
-  Set<Column<Object>>? get primaryKey => {id};
-}

@@ -52,23 +52,6 @@ class ConfiguracoesScreen extends ConsumerWidget {
             ),
           ),
           const Divider(height: 16),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text(
-              'Recursos do app',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          SwitchListTile(
-            title: const Text('Agendamento de idas ao mercado'),
-            subtitle: const Text(
-              'Menu Agendamentos e criação de compromissos',
-            ),
-            value: preferenciasApp.agendamentoHabilitado,
-            onChanged: (valor) => preferenciasAppNotifier.atualizar(
-              preferenciasApp.copyWith(agendamentoHabilitado: valor),
-            ),
-          ),
           const Divider(height: 32),
           ListTile(
             leading: const Icon(Icons.store_outlined),

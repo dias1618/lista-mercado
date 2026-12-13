@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../domain/entity/item_modelo.dart';
 import '../../domain/entity/modelo_lista.dart';
 import '../../domain/exception/alerta_exception.dart';
 import '../../domain/value/ordenacao_itens_modo.dart';
@@ -9,6 +10,7 @@ import '../providers/dependencias.dart';
 import '../providers/preferencias_app_notifier.dart';
 import '../util/exibicao_item.dart';
 import '../widgets/app_shell.dart';
+import '../widgets/dialogo_adicionar_item.dart';
 
 class ModeloDetalheScreen extends ConsumerStatefulWidget {
   const ModeloDetalheScreen({super.key, required this.modeloId});
@@ -105,82 +107,33 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
   }
 
   Future<void> _adicionarItem() async {
-    final produtoController = TextEditingController();
-    final quantidadeController = TextEditingController(text: '1');
     final catalogoSistema = ref.read(catalogoSistemaProvider);
     final preferenciasApp = ref.read(preferenciasAppProvider);
-    var unidade = catalogoSistema.unidades.first;
-    var categoria = catalogoSistema.categorias.first;
 
-    final salvar = await showDialog<bool>(
+    final resultado = await showDialog<ResultadoDialogoItem>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: const Text('Adicionar item'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: produtoController,
-                  decoration: const InputDecoration(labelText: 'Produto'),
-                ),
-                TextField(
-                  controller: quantidadeController,
-                  decoration: const InputDecoration(labelText: 'Quantidade'),
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                ),
-                if (preferenciasApp.controlePorUnidades)
-                  DropdownButtonFormField<String>(
-                    initialValue: unidade,
-                    decoration: const InputDecoration(labelText: 'Unidade'),
-                    items: catalogoSistema.unidades
-                        .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-                        .toList(),
-                    onChanged: (v) => setLocal(() => unidade = v ?? unidade),
-                  ),
-                if (preferenciasApp.controlePorCategoria)
-                  DropdownButtonFormField<String>(
-                    initialValue: categoria,
-                    decoration: const InputDecoration(labelText: 'Categoria'),
-                    items: catalogoSistema.categorias
-                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                        .toList(),
-                    onChanged: (v) => setLocal(() => categoria = v ?? categoria),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Adicionar'),
-            ),
-          ],
-        ),
+      builder: (context) => DialogoAdicionarItem(
+        titulo: 'Adicionar item',
+        textoConfirmar: 'Adicionar',
+        preferenciasApp: preferenciasApp,
+        unidadesSugestao: catalogoSistema.unidades,
+        categoriasSugestao: catalogoSistema.categorias,
       ),
     );
 
-    if (salvar != true) return;
-    final quantidade = double.tryParse(
-          quantidadeController.text.replaceAll(',', '.'),
-        ) ??
-        0;
+    if (resultado == null) return;
+
     try {
       await ref.read(adicionarItemModeloUseCaseProvider).execute(
             modeloId: widget.modeloId,
-            produto: produtoController.text,
-            quantidade: quantidade,
+            produto: resultado.produto,
+            quantidade: resultado.quantidade,
             unidade: unidadeParaGravacao(
-              unidadeEscolhida: unidade,
+              unidadeEscolhida: resultado.unidade,
               preferenciasApp: preferenciasApp,
             ),
             categoria: categoriaParaGravacao(
-              categoriaEscolhida: categoria,
+              categoriaEscolhida: resultado.categoria,
               preferenciasApp: preferenciasApp,
             ),
           );
@@ -188,6 +141,91 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     } on AlertaException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+      }
+    }
+  }
+
+  Future<void> _editarItem(ItemModelo itemModelo) async {
+    final catalogoSistema = ref.read(catalogoSistemaProvider);
+    final preferenciasApp = ref.read(preferenciasAppProvider);
+
+    final resultado = await showDialog<ResultadoDialogoItem>(
+      context: context,
+      builder: (context) => DialogoAdicionarItem(
+        titulo: 'Editar item',
+        textoConfirmar: 'Salvar',
+        preferenciasApp: preferenciasApp,
+        unidadesSugestao: catalogoSistema.unidades,
+        categoriasSugestao: catalogoSistema.categorias,
+        dadosIniciais: DadosIniciaisDialogoItem(
+          produto: itemModelo.produto,
+          quantidade: itemModelo.quantidade,
+          unidade: itemModelo.unidade,
+          categoria: itemModelo.categoria,
+        ),
+      ),
+    );
+
+    if (resultado == null) return;
+
+    try {
+      await ref.read(atualizarItemModeloUseCaseProvider).execute(
+            modeloId: widget.modeloId,
+            ordemCadastro: itemModelo.ordemCadastro,
+            produto: resultado.produto,
+            quantidade: resultado.quantidade,
+            unidade: unidadeParaGravacao(
+              unidadeEscolhida: resultado.unidade,
+              preferenciasApp: preferenciasApp,
+            ),
+            categoria: categoriaParaGravacao(
+              categoriaEscolhida: resultado.categoria,
+              preferenciasApp: preferenciasApp,
+            ),
+          );
+      await _carregar();
+    } on AlertaException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.mensagem)),
+        );
+      }
+    }
+  }
+
+  Future<void> _removerItem(ItemModelo itemModelo) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remover item'),
+        content: Text(
+          'Remover "${itemModelo.produto}" desta lista?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+
+    try {
+      await ref.read(removerItemModeloUseCaseProvider).execute(
+            modeloId: widget.modeloId,
+            ordemCadastro: itemModelo.ordemCadastro,
+          );
+      await _carregar();
+    } on AlertaException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.mensagem)),
+        );
       }
     }
   }
@@ -286,15 +324,93 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
                     itemCount: itens.length,
                     itemBuilder: (context, index) {
                       final item = itens[index];
-                      return Card(
-                        child: ListTile(
-                          title: Text(item.produto),
-                          subtitle: Text(
-                            rotuloDetalheItem(
-                              quantidade: item.quantidade,
-                              unidade: item.unidade,
-                              categoria: item.categoria,
-                              preferenciasApp: preferenciasApp,
+                      return Dismissible(
+                        key: ValueKey(item.ordemCadastro),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade400,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.white,
+                          ),
+                        ),
+                        confirmDismiss: (_) async {
+                          final confirmar = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('Remover item'),
+                              content: Text(
+                                'Remover "${item.produto}" desta lista?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(context, false),
+                                  child: const Text('Cancelar'),
+                                ),
+                                FilledButton(
+                                  onPressed: () =>
+                                      Navigator.pop(context, true),
+                                  child: const Text('Remover'),
+                                ),
+                              ],
+                            ),
+                          );
+                          return confirmar == true;
+                        },
+                        onDismissed: (_) async {
+                          try {
+                            await ref
+                                .read(removerItemModeloUseCaseProvider)
+                                .execute(
+                                  modeloId: widget.modeloId,
+                                  ordemCadastro: item.ordemCadastro,
+                                );
+                            await _carregar();
+                          } on AlertaException catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(e.mensagem)),
+                            );
+                            await _carregar();
+                          }
+                        },
+                        child: Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            onTap: () => _editarItem(item),
+                            title: Text(item.produto),
+                            subtitle: Text(
+                              rotuloDetalheItem(
+                                quantidade: item.quantidade,
+                                unidade: item.unidade,
+                                categoria: item.categoria,
+                                preferenciasApp: preferenciasApp,
+                              ),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Editar',
+                                  onPressed: () => _editarItem(item),
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: 'Remover',
+                                  onPressed: () => _removerItem(item),
+                                  icon: Icon(
+                                    Icons.delete_outline,
+                                    color: Colors.red.shade400,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

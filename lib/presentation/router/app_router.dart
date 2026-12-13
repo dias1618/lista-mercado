@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/dependencias.dart';
-import '../screens/agendamentos_screen.dart';
 import '../screens/compra_sessao_screen.dart';
 import '../screens/mercados_screen.dart';
 import '../screens/configuracoes_screen.dart';
@@ -83,10 +82,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/mercados',
         builder: (context, state) => const MercadosScreen(),
-      ),
-      GoRoute(
-        path: '/agendamentos',
-        builder: (context, state) => const AgendamentosScreen(),
       ),
     ],
   );

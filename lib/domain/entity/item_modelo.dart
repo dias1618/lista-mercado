@@ -13,7 +13,7 @@ class ItemModelo {
     required int ordemCadastro,
   })  : produto = produto.trim(),
         quantidade = quantidade,
-        unidade = unidade.trim(),
+        unidade = catalogoSistema.normalizarUnidade(unidade),
         categoria = categoria.trim(),
         ordemCadastro = ordemCadastro {
     if (this.produto.isEmpty) {
