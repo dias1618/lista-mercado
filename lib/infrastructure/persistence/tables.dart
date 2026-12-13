@@ -45,6 +45,9 @@ class CompraHistoricoCabecalho extends Table {
   TextColumn get id => text()();
   TextColumn get modeloNome => text()();
   IntColumn get dataCompraEpoch => integer()();
+  BoolColumn get precoPorItemHabilitado =>
+      boolean().withDefault(const Constant(false))();
+  RealColumn get valorTotalCompra => real().nullable()();
 
   @override
   Set<Column<Object>>? get primaryKey => {id};

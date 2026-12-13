@@ -19,7 +19,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,6 +38,16 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4 && from >= 3) {
             await customStatement('DROP TABLE IF EXISTS agendamentos_mercado');
+          }
+          if (from < 5) {
+            await customStatement(
+              'ALTER TABLE compra_historico_cabecalho '
+              'ADD COLUMN preco_por_item_habilitado INTEGER NOT NULL DEFAULT 0',
+            );
+            await customStatement(
+              'ALTER TABLE compra_historico_cabecalho '
+              'ADD COLUMN valor_total_compra REAL',
+            );
           }
         },
       );

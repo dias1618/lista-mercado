@@ -13,6 +13,7 @@ class PreferenciasLocalSharedPrefs implements PreferenciasLocal {
   static const _chaveControleCategoria = 'pref_controle_categoria';
   static const _chavePrecoNaCompra = 'pref_preco_compra';
   static const _chaveControleUnidades = 'pref_controle_unidades';
+  static const _chaveValorTotalAoConcluir = 'pref_valor_total_concluir';
 
   @override
   Future<bool> onboardingJaConcluido() async =>
@@ -36,6 +37,8 @@ class PreferenciasLocalSharedPrefs implements PreferenciasLocal {
       precoNaCompra: _sharedPreferences.getBool(_chavePrecoNaCompra) ?? true,
       controlePorUnidades:
           _sharedPreferences.getBool(_chaveControleUnidades) ?? true,
+      valorTotalAoConcluir:
+          _sharedPreferences.getBool(_chaveValorTotalAoConcluir) ?? true,
     );
   }
 
@@ -52,6 +55,10 @@ class PreferenciasLocalSharedPrefs implements PreferenciasLocal {
     await _sharedPreferences.setBool(
       _chaveControleUnidades,
       preferenciasApp.controlePorUnidades,
+    );
+    await _sharedPreferences.setBool(
+      _chaveValorTotalAoConcluir,
+      preferenciasApp.valorTotalAoConcluir,
     );
   }
 }

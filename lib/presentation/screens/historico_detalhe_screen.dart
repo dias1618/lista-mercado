@@ -70,6 +70,16 @@ class _HistoricoDetalheScreenState extends ConsumerState<HistoricoDetalheScreen>
             'Data: ${_formatarData(registro.dataCompra)}',
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          if (registro.valorTotalCompra != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Total da compra: R\$ ${registro.valorTotalCompra!.toStringAsFixed(2)}',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
           const SizedBox(height: 16),
           ...registro.itens.map(
             (item) => Card(
@@ -88,7 +98,7 @@ class _HistoricoDetalheScreenState extends ConsumerState<HistoricoDetalheScreen>
                       preferenciasApp: preferenciasApp,
                     ),
                     if (item.mercado != null) 'Mercado: ${item.mercado}',
-                    if (preferenciasApp.precoNaCompra && item.valor != null)
+                    if (registro.precoPorItemHabilitado && item.valor != null)
                       'Valor: R\$ ${item.valor!.toStringAsFixed(2)}',
                   ].join('\n'),
                 ),

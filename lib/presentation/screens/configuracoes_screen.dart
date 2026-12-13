@@ -44,6 +44,16 @@ class ConfiguracoesScreen extends ConsumerWidget {
             ),
           ),
           SwitchListTile(
+            title: const Text('Valor total ao concluir'),
+            subtitle: const Text(
+              'Perguntar o total pago ao finalizar a compra',
+            ),
+            value: preferenciasApp.valorTotalAoConcluir,
+            onChanged: (valor) => preferenciasAppNotifier.atualizar(
+              preferenciasApp.copyWith(valorTotalAoConcluir: valor),
+            ),
+          ),
+          SwitchListTile(
             title: const Text('Controle por unidades'),
             subtitle: const Text('Unidade (kg, L, un…) nos itens'),
             value: preferenciasApp.controlePorUnidades,

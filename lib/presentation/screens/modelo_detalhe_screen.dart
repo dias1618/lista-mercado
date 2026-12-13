@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../domain/entity/compra_sessao.dart';
 import '../../domain/entity/item_modelo.dart';
 import '../../domain/entity/modelo_lista.dart';
 import '../../domain/exception/alerta_exception.dart';
@@ -24,6 +25,7 @@ class ModeloDetalheScreen extends ConsumerStatefulWidget {
 
 class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
   ModeloLista? _modeloLista;
+  CompraSessao? _compraSessaoAtiva;
   bool _carregando = true;
 
   @override
@@ -37,12 +39,142 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
     final modelo = await ref
         .read(modeloListaRepositoryProvider)
         .obterPorId(widget.modeloId);
+    final compraSessaoAtiva =
+        await ref.read(obterCompraSessaoAtivaUseCaseProvider).execute();
     if (mounted) {
       setState(() {
         _modeloLista = modelo;
+        _compraSessaoAtiva = compraSessaoAtiva;
         _carregando = false;
       });
     }
+  }
+
+  Future<void> _abrirTelaCompra() async {
+    if (mounted) {
+      await context.push('/compra');
+      await _carregar();
+    }
+  }
+
+  Future<void> _iniciarCompra({required bool descartarSessaoAnterior}) async {
+    try {
+      await ref.read(iniciarCompraUseCaseProvider).execute(
+            modeloId: widget.modeloId,
+            descartarSessaoAnterior: descartarSessaoAnterior,
+          );
+      notificarCompraSessaoAlterada(ref);
+      await _abrirTelaCompra();
+    } on AlertaException catch (e) {
+      if (!mounted) return;
+      final compraSessaoAtiva =
+          await ref.read(obterCompraSessaoAtivaUseCaseProvider).execute();
+      if (compraSessaoAtiva != null &&
+          compraSessaoAtiva.modeloId != widget.modeloId) {
+        final substituir = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Compra em outra lista'),
+            content: Text(
+              'Há uma compra salva em "${compraSessaoAtiva.modeloNome}". '
+              'O que deseja fazer?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Ir para ela'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Substituir'),
+              ),
+            ],
+          ),
+        );
+        if (substituir == true) {
+          await _iniciarCompra(descartarSessaoAnterior: true);
+        } else if (substituir == false) {
+          await _abrirTelaCompra();
+        }
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.mensagem)),
+      );
+    }
+  }
+
+  Future<void> _confirmarNovaCompra() async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Começar compra do zero?'),
+        content: const Text(
+          'O progresso salvo nesta lista será descartado e os itens '
+          'voltarão a partir do modelo.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Manter atual'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Nova compra'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado == true) {
+      await _iniciarCompra(descartarSessaoAnterior: true);
+    }
+  }
+
+  Widget _barraIniciarCompra(ModeloLista modeloLista) {
+    final compraSessaoAtiva = _compraSessaoAtiva;
+    final destaLista =
+        compraSessaoAtiva != null && compraSessaoAtiva.modeloId == modeloLista.id;
+  if (destaLista) {
+      final comprados = compraSessaoAtiva.itens
+          .where((itemCompra) => itemCompra.comprado)
+          .length;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Compra salva · $comprados/${compraSessaoAtiva.itens.length} itens marcados',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _confirmarNovaCompra,
+                  child: const Text('Nova compra'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: FilledButton(
+                  onPressed: _abrirTelaCompra,
+                  child: const Text('Continuar compra'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    return FilledButton(
+      onPressed: modeloLista.itens.isEmpty
+          ? null
+          : () => _iniciarCompra(descartarSessaoAnterior: false),
+      child: const Text('Iniciar compra'),
+    );
   }
 
   Future<void> _renomear() async {
@@ -278,25 +410,7 @@ class _ModeloDetalheScreenState extends ConsumerState<ModeloDetalheScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: FilledButton(
-            onPressed: modeloLista.itens.isEmpty
-                ? null
-                : () async {
-                    try {
-                      await ref
-                          .read(iniciarCompraUseCaseProvider)
-                          .execute(modeloId: modeloLista.id);
-                      if (context.mounted) context.push('/compra');
-                    } on AlertaException catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(e.mensagem)),
-                        );
-                      }
-                    }
-                  },
-            child: const Text('Iniciar compra'),
-          ),
+          child: _barraIniciarCompra(modeloLista),
         ),
       ),
       body: Column(

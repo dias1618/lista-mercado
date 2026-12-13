@@ -23,13 +23,29 @@ class IniciarCompraUseCase {
   final CompraRepository _compraRepository;
   final Uuid _uuid;
 
-  Future<CompraSessao> execute({required String modeloId}) async {
+  Future<CompraSessao> execute({
+    required String modeloId,
+    bool descartarSessaoAnterior = false,
+  }) async {
     final modeloLista = await _modeloListaRepository.obterPorId(modeloId);
     if (modeloLista == null) {
       throw AlertaException(_catalogoMensagens.valorInvalido('Lista'));
     }
     if (modeloLista.itens.isEmpty) {
       throw AlertaException('Adicione itens ao modelo antes de iniciar a compra.');
+    }
+    final sessaoExistente = await _compraRepository.obterSessaoAtiva();
+    if (sessaoExistente != null) {
+      if (sessaoExistente.modeloId == modeloId && !descartarSessaoAnterior) {
+        return sessaoExistente;
+      }
+      if (!descartarSessaoAnterior) {
+        throw AlertaException(
+          'Já há uma compra em andamento em "${sessaoExistente.modeloNome}". '
+          'Conclua, cancele ou inicie uma nova substituindo a anterior.',
+        );
+      }
+      await _compraRepository.limparSessao();
     }
     var indice = 0;
     final itens = modeloLista.itens

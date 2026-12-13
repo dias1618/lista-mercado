@@ -191,9 +191,96 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
     }
   }
 
-  Future<void> _concluir() async {
+  Future<({bool cancelou, double? valor})> _solicitarValorTotalCompra() async {
+    final valorController = TextEditingController();
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Valor total da compra'),
+        content: TextField(
+          controller: valorController,
+          decoration: const InputDecoration(
+            labelText: 'Total pago (R\$)',
+          ),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Concluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true) {
+      return (cancelou: true, valor: null);
+    }
+    final texto = valorController.text.trim();
+    if (texto.isEmpty) {
+      return (cancelou: false, valor: null);
+    }
+    return (
+      cancelou: false,
+      valor: double.tryParse(texto.replaceAll(',', '.')),
+    );
+  }
+
+  Future<void> _cancelarCompra() async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancelar compra?'),
+        content: const Text(
+          'O progresso salvo será apagado. Você poderá iniciar uma nova compra depois.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancelar compra'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true) return;
     try {
-      await ref.read(concluirCompraUseCaseProvider).execute();
+      await ref.read(cancelarCompraUseCaseProvider).execute();
+      notificarCompraSessaoAlterada(ref);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Compra cancelada.')),
+        );
+        context.go('/listas');
+      }
+    } on AlertaException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.mensagem)));
+      }
+    }
+  }
+
+  Future<void> _concluir() async {
+    final preferenciasApp = ref.read(preferenciasAppProvider);
+    double? valorTotalCompra;
+    try {
+      if (preferenciasApp.valorTotalAoConcluir) {
+        final resultado = await _solicitarValorTotalCompra();
+        if (resultado.cancelou) return;
+        valorTotalCompra = resultado.valor;
+      }
+      await ref.read(concluirCompraUseCaseProvider).execute(
+            precoPorItemHabilitado: preferenciasApp.precoNaCompra,
+            valorTotalCompra: valorTotalCompra,
+          );
+      notificarCompraSessaoAlterada(ref);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Compra registrada no histórico.')),
@@ -271,8 +358,19 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
     final preferenciasApp = ref.watch(preferenciasAppProvider);
     final itens = _itensOrdenados();
 
-    return AppShell(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) notificarCompraSessaoAlterada(ref);
+      },
+      child: AppShell(
       title: sessao.modeloNome,
+      actions: [
+        IconButton(
+          tooltip: 'Cancelar compra',
+          onPressed: _cancelarCompra,
+          icon: const Icon(Icons.close),
+        ),
+      ],
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _adicionarProdutoFaltante,
         icon: const Icon(Icons.add),
@@ -435,6 +533,7 @@ class _CompraSessaoScreenState extends ConsumerState<CompraSessaoScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

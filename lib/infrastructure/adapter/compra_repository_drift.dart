@@ -82,7 +82,15 @@ class CompraRepositoryDrift implements CompraRepository {
         .get();
     final resultado = <CompraHistorico>[];
     for (final cab in cabecalhos) {
-      resultado.add(await _mapearHistorico(cab.id, cab.modeloNome, cab.dataCompraEpoch));
+      resultado.add(
+        await _mapearHistorico(
+          cab.id,
+          cab.modeloNome,
+          cab.dataCompraEpoch,
+          cab.precoPorItemHabilitado,
+          cab.valorTotalCompra,
+        ),
+      );
     }
     return resultado;
   }
@@ -93,7 +101,13 @@ class CompraRepositoryDrift implements CompraRepository {
           ..where((t) => t.id.equals(id)))
         .getSingleOrNull();
     if (cab == null) return null;
-    return _mapearHistorico(cab.id, cab.modeloNome, cab.dataCompraEpoch);
+    return _mapearHistorico(
+      cab.id,
+      cab.modeloNome,
+      cab.dataCompraEpoch,
+      cab.precoPorItemHabilitado,
+      cab.valorTotalCompra,
+    );
   }
 
   @override
@@ -103,6 +117,10 @@ class CompraRepositoryDrift implements CompraRepository {
             id: compraHistorico.id,
             modeloNome: compraHistorico.modeloNome,
             dataCompraEpoch: compraHistorico.dataCompra.millisecondsSinceEpoch,
+            precoPorItemHabilitado: Value(
+              compraHistorico.precoPorItemHabilitado,
+            ),
+            valorTotalCompra: Value(compraHistorico.valorTotalCompra),
           ),
         );
     for (final item in compraHistorico.itens) {
@@ -126,6 +144,8 @@ class CompraRepositoryDrift implements CompraRepository {
     String id,
     String modeloNome,
     int epoch,
+    bool precoPorItemHabilitado,
+    double? valorTotalCompra,
   ) async {
     final itens = await (_appDatabase.select(_appDatabase.compraHistoricoItens)
           ..where((t) => t.historicoId.equals(id))
@@ -136,6 +156,8 @@ class CompraRepositoryDrift implements CompraRepository {
       modeloNome: modeloNome,
       dataCompra: DateTime.fromMillisecondsSinceEpoch(epoch),
       itens: itens.map(_mapearItemHistorico).toList(growable: false),
+      precoPorItemHabilitado: precoPorItemHabilitado,
+      valorTotalCompra: valorTotalCompra,
     );
   }
 

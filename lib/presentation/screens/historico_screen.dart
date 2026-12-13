@@ -73,13 +73,19 @@ class _HistoricoScreenState extends ConsumerState<HistoricoScreen> {
                     itemBuilder: (context, index) {
                       final registro = _registros[index];
                       final comprados = registro.itens.where((i) => i.comprado).length;
+                      final linhasSubtitulo = <String>[
+                        '${_formatarData(registro.dataCompra)} · '
+                        '$comprados/${registro.itens.length} itens comprados',
+                      ];
+                      if (registro.valorTotalCompra != null) {
+                        linhasSubtitulo.add(
+                          'Total: R\$ ${registro.valorTotalCompra!.toStringAsFixed(2)}',
+                        );
+                      }
                       return Card(
                         child: ListTile(
                           title: Text(registro.modeloNome),
-                          subtitle: Text(
-                            '${_formatarData(registro.dataCompra)} · '
-                            '$comprados/${registro.itens.length} itens comprados',
-                          ),
+                          subtitle: Text(linhasSubtitulo.join('\n')),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () =>
                               context.push('/historico/${registro.id}'),

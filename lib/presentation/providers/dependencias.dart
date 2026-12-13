@@ -12,8 +12,10 @@ import '../../application/usecase/excluir_mercado_use_case.dart';
 import '../../application/usecase/listar_mercados_use_case.dart';
 import '../../application/usecase/atualizar_data_compra_use_case.dart';
 import '../../application/usecase/atualizar_item_compra_use_case.dart';
+import '../../application/usecase/cancelar_compra_use_case.dart';
 import '../../application/usecase/concluir_compra_use_case.dart';
 import '../../application/usecase/iniciar_compra_use_case.dart';
+import '../../application/usecase/obter_compra_sessao_ativa_use_case.dart';
 import '../../application/usecase/listar_historico_compra_use_case.dart';
 import '../../application/usecase/obter_historico_compra_use_case.dart';
 import '../../application/usecase/criar_modelo_lista_use_case.dart';
@@ -21,6 +23,7 @@ import '../../application/usecase/excluir_modelo_lista_use_case.dart';
 import '../../application/usecase/listar_modelos_lista_use_case.dart';
 import '../../application/usecase/renomear_modelo_lista_use_case.dart';
 import '../../application/usecase/salvar_apelido_use_case.dart';
+import '../../domain/entity/compra_sessao.dart';
 import '../../domain/catalogo/catalogo_mensagens.dart';
 import '../../domain/catalogo/catalogo_sistema.dart';
 import '../../domain/port/compra_repository.dart';
@@ -139,6 +142,30 @@ final iniciarCompraUseCaseProvider = Provider<IniciarCompraUseCase>((ref) {
     compraRepository: ref.watch(compraRepositoryProvider),
   );
 });
+
+final obterCompraSessaoAtivaUseCaseProvider =
+    Provider<ObterCompraSessaoAtivaUseCase>((ref) {
+  return ObterCompraSessaoAtivaUseCase(
+    compraRepository: ref.watch(compraRepositoryProvider),
+  );
+});
+
+final cancelarCompraUseCaseProvider = Provider<CancelarCompraUseCase>((ref) {
+  return CancelarCompraUseCase(
+    compraRepository: ref.watch(compraRepositoryProvider),
+  );
+});
+
+final compraSessaoAtivaVersaoProvider = StateProvider<int>((ref) => 0);
+
+final compraSessaoAtivaProvider = FutureProvider<CompraSessao?>((ref) async {
+  ref.watch(compraSessaoAtivaVersaoProvider);
+  return ref.read(obterCompraSessaoAtivaUseCaseProvider).execute();
+});
+
+void notificarCompraSessaoAlterada(WidgetRef ref) {
+  ref.read(compraSessaoAtivaVersaoProvider.notifier).state++;
+}
 
 final atualizarDataCompraUseCaseProvider =
     Provider<AtualizarDataCompraUseCase>((ref) {

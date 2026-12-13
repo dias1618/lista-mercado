@@ -1643,8 +1643,40 @@ class $CompraHistoricoCabecalhoTable extends CompraHistoricoCabecalho
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _precoPorItemHabilitadoMeta =
+      const VerificationMeta('precoPorItemHabilitado');
   @override
-  List<GeneratedColumn> get $columns => [id, modeloNome, dataCompraEpoch];
+  late final GeneratedColumn<bool> precoPorItemHabilitado =
+      GeneratedColumn<bool>(
+        'preco_por_item_habilitado',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("preco_por_item_habilitado" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
+  static const VerificationMeta _valorTotalCompraMeta = const VerificationMeta(
+    'valorTotalCompra',
+  );
+  @override
+  late final GeneratedColumn<double> valorTotalCompra = GeneratedColumn<double>(
+    'valor_total_compra',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    modeloNome,
+    dataCompraEpoch,
+    precoPorItemHabilitado,
+    valorTotalCompra,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1681,6 +1713,24 @@ class $CompraHistoricoCabecalhoTable extends CompraHistoricoCabecalho
     } else if (isInserting) {
       context.missing(_dataCompraEpochMeta);
     }
+    if (data.containsKey('preco_por_item_habilitado')) {
+      context.handle(
+        _precoPorItemHabilitadoMeta,
+        precoPorItemHabilitado.isAcceptableOrUnknown(
+          data['preco_por_item_habilitado']!,
+          _precoPorItemHabilitadoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('valor_total_compra')) {
+      context.handle(
+        _valorTotalCompraMeta,
+        valorTotalCompra.isAcceptableOrUnknown(
+          data['valor_total_compra']!,
+          _valorTotalCompraMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1705,6 +1755,14 @@ class $CompraHistoricoCabecalhoTable extends CompraHistoricoCabecalho
         DriftSqlType.int,
         data['${effectivePrefix}data_compra_epoch'],
       )!,
+      precoPorItemHabilitado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}preco_por_item_habilitado'],
+      )!,
+      valorTotalCompra: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}valor_total_compra'],
+      ),
     );
   }
 
@@ -1719,10 +1777,14 @@ class CompraHistoricoCabecalhoData extends DataClass
   final String id;
   final String modeloNome;
   final int dataCompraEpoch;
+  final bool precoPorItemHabilitado;
+  final double? valorTotalCompra;
   const CompraHistoricoCabecalhoData({
     required this.id,
     required this.modeloNome,
     required this.dataCompraEpoch,
+    required this.precoPorItemHabilitado,
+    this.valorTotalCompra,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1730,6 +1792,10 @@ class CompraHistoricoCabecalhoData extends DataClass
     map['id'] = Variable<String>(id);
     map['modelo_nome'] = Variable<String>(modeloNome);
     map['data_compra_epoch'] = Variable<int>(dataCompraEpoch);
+    map['preco_por_item_habilitado'] = Variable<bool>(precoPorItemHabilitado);
+    if (!nullToAbsent || valorTotalCompra != null) {
+      map['valor_total_compra'] = Variable<double>(valorTotalCompra);
+    }
     return map;
   }
 
@@ -1738,6 +1804,10 @@ class CompraHistoricoCabecalhoData extends DataClass
       id: Value(id),
       modeloNome: Value(modeloNome),
       dataCompraEpoch: Value(dataCompraEpoch),
+      precoPorItemHabilitado: Value(precoPorItemHabilitado),
+      valorTotalCompra: valorTotalCompra == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valorTotalCompra),
     );
   }
 
@@ -1750,6 +1820,10 @@ class CompraHistoricoCabecalhoData extends DataClass
       id: serializer.fromJson<String>(json['id']),
       modeloNome: serializer.fromJson<String>(json['modeloNome']),
       dataCompraEpoch: serializer.fromJson<int>(json['dataCompraEpoch']),
+      precoPorItemHabilitado: serializer.fromJson<bool>(
+        json['precoPorItemHabilitado'],
+      ),
+      valorTotalCompra: serializer.fromJson<double?>(json['valorTotalCompra']),
     );
   }
   @override
@@ -1759,6 +1833,8 @@ class CompraHistoricoCabecalhoData extends DataClass
       'id': serializer.toJson<String>(id),
       'modeloNome': serializer.toJson<String>(modeloNome),
       'dataCompraEpoch': serializer.toJson<int>(dataCompraEpoch),
+      'precoPorItemHabilitado': serializer.toJson<bool>(precoPorItemHabilitado),
+      'valorTotalCompra': serializer.toJson<double?>(valorTotalCompra),
     };
   }
 
@@ -1766,10 +1842,17 @@ class CompraHistoricoCabecalhoData extends DataClass
     String? id,
     String? modeloNome,
     int? dataCompraEpoch,
+    bool? precoPorItemHabilitado,
+    Value<double?> valorTotalCompra = const Value.absent(),
   }) => CompraHistoricoCabecalhoData(
     id: id ?? this.id,
     modeloNome: modeloNome ?? this.modeloNome,
     dataCompraEpoch: dataCompraEpoch ?? this.dataCompraEpoch,
+    precoPorItemHabilitado:
+        precoPorItemHabilitado ?? this.precoPorItemHabilitado,
+    valorTotalCompra: valorTotalCompra.present
+        ? valorTotalCompra.value
+        : this.valorTotalCompra,
   );
   CompraHistoricoCabecalhoData copyWithCompanion(
     CompraHistoricoCabecalhoCompanion data,
@@ -1782,6 +1865,12 @@ class CompraHistoricoCabecalhoData extends DataClass
       dataCompraEpoch: data.dataCompraEpoch.present
           ? data.dataCompraEpoch.value
           : this.dataCompraEpoch,
+      precoPorItemHabilitado: data.precoPorItemHabilitado.present
+          ? data.precoPorItemHabilitado.value
+          : this.precoPorItemHabilitado,
+      valorTotalCompra: data.valorTotalCompra.present
+          ? data.valorTotalCompra.value
+          : this.valorTotalCompra,
     );
   }
 
@@ -1790,20 +1879,30 @@ class CompraHistoricoCabecalhoData extends DataClass
     return (StringBuffer('CompraHistoricoCabecalhoData(')
           ..write('id: $id, ')
           ..write('modeloNome: $modeloNome, ')
-          ..write('dataCompraEpoch: $dataCompraEpoch')
+          ..write('dataCompraEpoch: $dataCompraEpoch, ')
+          ..write('precoPorItemHabilitado: $precoPorItemHabilitado, ')
+          ..write('valorTotalCompra: $valorTotalCompra')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, modeloNome, dataCompraEpoch);
+  int get hashCode => Object.hash(
+    id,
+    modeloNome,
+    dataCompraEpoch,
+    precoPorItemHabilitado,
+    valorTotalCompra,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CompraHistoricoCabecalhoData &&
           other.id == this.id &&
           other.modeloNome == this.modeloNome &&
-          other.dataCompraEpoch == this.dataCompraEpoch);
+          other.dataCompraEpoch == this.dataCompraEpoch &&
+          other.precoPorItemHabilitado == this.precoPorItemHabilitado &&
+          other.valorTotalCompra == this.valorTotalCompra);
 }
 
 class CompraHistoricoCabecalhoCompanion
@@ -1811,17 +1910,23 @@ class CompraHistoricoCabecalhoCompanion
   final Value<String> id;
   final Value<String> modeloNome;
   final Value<int> dataCompraEpoch;
+  final Value<bool> precoPorItemHabilitado;
+  final Value<double?> valorTotalCompra;
   final Value<int> rowid;
   const CompraHistoricoCabecalhoCompanion({
     this.id = const Value.absent(),
     this.modeloNome = const Value.absent(),
     this.dataCompraEpoch = const Value.absent(),
+    this.precoPorItemHabilitado = const Value.absent(),
+    this.valorTotalCompra = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CompraHistoricoCabecalhoCompanion.insert({
     required String id,
     required String modeloNome,
     required int dataCompraEpoch,
+    this.precoPorItemHabilitado = const Value.absent(),
+    this.valorTotalCompra = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        modeloNome = Value(modeloNome),
@@ -1830,12 +1935,17 @@ class CompraHistoricoCabecalhoCompanion
     Expression<String>? id,
     Expression<String>? modeloNome,
     Expression<int>? dataCompraEpoch,
+    Expression<bool>? precoPorItemHabilitado,
+    Expression<double>? valorTotalCompra,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (modeloNome != null) 'modelo_nome': modeloNome,
       if (dataCompraEpoch != null) 'data_compra_epoch': dataCompraEpoch,
+      if (precoPorItemHabilitado != null)
+        'preco_por_item_habilitado': precoPorItemHabilitado,
+      if (valorTotalCompra != null) 'valor_total_compra': valorTotalCompra,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1844,12 +1954,17 @@ class CompraHistoricoCabecalhoCompanion
     Value<String>? id,
     Value<String>? modeloNome,
     Value<int>? dataCompraEpoch,
+    Value<bool>? precoPorItemHabilitado,
+    Value<double?>? valorTotalCompra,
     Value<int>? rowid,
   }) {
     return CompraHistoricoCabecalhoCompanion(
       id: id ?? this.id,
       modeloNome: modeloNome ?? this.modeloNome,
       dataCompraEpoch: dataCompraEpoch ?? this.dataCompraEpoch,
+      precoPorItemHabilitado:
+          precoPorItemHabilitado ?? this.precoPorItemHabilitado,
+      valorTotalCompra: valorTotalCompra ?? this.valorTotalCompra,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1866,6 +1981,14 @@ class CompraHistoricoCabecalhoCompanion
     if (dataCompraEpoch.present) {
       map['data_compra_epoch'] = Variable<int>(dataCompraEpoch.value);
     }
+    if (precoPorItemHabilitado.present) {
+      map['preco_por_item_habilitado'] = Variable<bool>(
+        precoPorItemHabilitado.value,
+      );
+    }
+    if (valorTotalCompra.present) {
+      map['valor_total_compra'] = Variable<double>(valorTotalCompra.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1878,6 +2001,8 @@ class CompraHistoricoCabecalhoCompanion
           ..write('id: $id, ')
           ..write('modeloNome: $modeloNome, ')
           ..write('dataCompraEpoch: $dataCompraEpoch, ')
+          ..write('precoPorItemHabilitado: $precoPorItemHabilitado, ')
+          ..write('valorTotalCompra: $valorTotalCompra, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3674,6 +3799,8 @@ typedef $$CompraHistoricoCabecalhoTableCreateCompanionBuilder =
       required String id,
       required String modeloNome,
       required int dataCompraEpoch,
+      Value<bool> precoPorItemHabilitado,
+      Value<double?> valorTotalCompra,
       Value<int> rowid,
     });
 typedef $$CompraHistoricoCabecalhoTableUpdateCompanionBuilder =
@@ -3681,6 +3808,8 @@ typedef $$CompraHistoricoCabecalhoTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> modeloNome,
       Value<int> dataCompraEpoch,
+      Value<bool> precoPorItemHabilitado,
+      Value<double?> valorTotalCompra,
       Value<int> rowid,
     });
 
@@ -3705,6 +3834,16 @@ class $$CompraHistoricoCabecalhoTableFilterComposer
 
   ColumnFilters<int> get dataCompraEpoch => $composableBuilder(
     column: $table.dataCompraEpoch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get precoPorItemHabilitado => $composableBuilder(
+    column: $table.precoPorItemHabilitado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get valorTotalCompra => $composableBuilder(
+    column: $table.valorTotalCompra,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3732,6 +3871,16 @@ class $$CompraHistoricoCabecalhoTableOrderingComposer
     column: $table.dataCompraEpoch,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get precoPorItemHabilitado => $composableBuilder(
+    column: $table.precoPorItemHabilitado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get valorTotalCompra => $composableBuilder(
+    column: $table.valorTotalCompra,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CompraHistoricoCabecalhoTableAnnotationComposer
@@ -3753,6 +3902,16 @@ class $$CompraHistoricoCabecalhoTableAnnotationComposer
 
   GeneratedColumn<int> get dataCompraEpoch => $composableBuilder(
     column: $table.dataCompraEpoch,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get precoPorItemHabilitado => $composableBuilder(
+    column: $table.precoPorItemHabilitado,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get valorTotalCompra => $composableBuilder(
+    column: $table.valorTotalCompra,
     builder: (column) => column,
   );
 }
@@ -3806,11 +3965,15 @@ class $$CompraHistoricoCabecalhoTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> modeloNome = const Value.absent(),
                 Value<int> dataCompraEpoch = const Value.absent(),
+                Value<bool> precoPorItemHabilitado = const Value.absent(),
+                Value<double?> valorTotalCompra = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CompraHistoricoCabecalhoCompanion(
                 id: id,
                 modeloNome: modeloNome,
                 dataCompraEpoch: dataCompraEpoch,
+                precoPorItemHabilitado: precoPorItemHabilitado,
+                valorTotalCompra: valorTotalCompra,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3818,11 +3981,15 @@ class $$CompraHistoricoCabecalhoTableTableManager
                 required String id,
                 required String modeloNome,
                 required int dataCompraEpoch,
+                Value<bool> precoPorItemHabilitado = const Value.absent(),
+                Value<double?> valorTotalCompra = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CompraHistoricoCabecalhoCompanion.insert(
                 id: id,
                 modeloNome: modeloNome,
                 dataCompraEpoch: dataCompraEpoch,
+                precoPorItemHabilitado: precoPorItemHabilitado,
+                valorTotalCompra: valorTotalCompra,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

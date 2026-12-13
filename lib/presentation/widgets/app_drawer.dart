@@ -43,6 +43,24 @@ class AppDrawer extends ConsumerWidget {
                     context.go('/listas');
                   },
                 ),
+                Builder(
+                  builder: (context) {
+                    final compraSessao =
+                        ref.watch(compraSessaoAtivaProvider).value;
+                    if (compraSessao == null) {
+                      return const SizedBox.shrink();
+                    }
+                    return ListTile(
+                      leading: const Icon(Icons.shopping_cart_outlined),
+                      title: const Text('Compra em andamento'),
+                      subtitle: Text(compraSessao.modeloNome),
+                      onTap: () {
+                        Navigator.pop(context);
+                        context.push('/compra');
+                      },
+                    );
+                  },
+                ),
                 ListTile(
                   leading: const Icon(Icons.history),
                   title: const Text('Histórico de compras'),

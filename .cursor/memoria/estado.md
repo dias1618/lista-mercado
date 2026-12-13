@@ -2,7 +2,7 @@
 
 ## IU
 
-IU-002
+IU-003
 
 ## Caminho
 
@@ -14,7 +14,7 @@ AGUARDANDO_TESTE
 
 ## Revisão aceita
 
-REQ-002 aprovado implicitamente ao pedir continuação; IU-001 VALIDADO (correção Drift).
+REQ-003 aprovado no pedido do chat.
 
 ## Próximo papel
 
@@ -27,27 +27,23 @@ Nenhuma
 ## Último cartão
 
 Feito:
+Histórico mostra valor por item (snapshot) e total; conclusão pede total; config nova preferência; migração Drift v5.
 Alterado nesta rodada:
-Removido agendamento (código, UI, preferência, tabela); mercados mantidos; schema v4.
+CompraHistorico com `precoPorItemHabilitado` e `valorTotalCompra`; switch **Valor total ao concluir** (padrão ligado).
 Preciso de você:
-Testar mercados e compra; reportar ou Seguir.
+Testar concluir compra (com e sem total), histórico lista/detalhe, desligar preferências; reportar ou Seguir.
 Próximo:
 pessoa
 Resto:
-Outras prefs em Configurações.
-Commit sugerido:
-Título:
-feat: mercados na compra; remove agendamentos
-Descrição:
-Cadastro de mercados e seleção na compra; remove feature de agendamento e migração Drift v4.
+Reviewer se desejar após teste.
 
 ## Função atual
 
-Mercados e UI de itens
+Valores histórico e total compra
 
 ## Funções
 
-- [ ] Mercados e compra
+- [ ] Valores histórico e total compra
 
 ## Processos do ciclo
 
@@ -58,3 +54,11 @@ Nenhum
 | Decisão | Escolha |
 |---------|---------|
 | Continuar implementação | Mercados + agendamentos (REQ-002) |
+
+## Commit sugerido
+
+Título:
+feat: total da compra e valores fixos no histórico
+
+Descrição:
+Snapshot de preço por item e valor total ao concluir; exibição no histórico; preferência valor total (padrão ligado); migração schema 5.

@@ -43,6 +43,8 @@ class CompraHistorico {
     required this.modeloNome,
     required DateTime dataCompra,
     required List<ItemCompra> itens,
+    required this.precoPorItemHabilitado,
+    this.valorTotalCompra,
   })  : dataCompra = DateTime(dataCompra.year, dataCompra.month, dataCompra.day),
         itens = List.unmodifiable(itens);
 
@@ -50,4 +52,6 @@ class CompraHistorico {
   final String modeloNome;
   final DateTime dataCompra;
   final List<ItemCompra> itens;
+  final bool precoPorItemHabilitado;
+  final double? valorTotalCompra;
 }
